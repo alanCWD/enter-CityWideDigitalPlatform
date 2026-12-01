@@ -54,6 +54,7 @@ import GbpLocalListing from "./pages/GbpLocalListing";
 import GooglePostsAndLocalSeo from "./pages/GooglePostsAndLocalSeo";
 import AiSearchLocalBusinesses from "./pages/AiSearchLocalBusinesses";
 import GoogleWebsiteBestPractices from "./pages/GoogleWebsiteBestPractices";
+import GoogleBusinessProfileContent from "./pages/GoogleBusinessProfileContent";
 import { QboCallback } from "./pages/QboCallback";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
@@ -135,6 +136,11 @@ export const routers = [
     path: "/google-website-best-practices",
     name: "google-website-best-practices",
     element: <GoogleWebsiteBestPractices />,
+  },
+  {
+    path: "/google-business-profile-content",
+    name: "google-business-profile-content",
+    element: <GoogleBusinessProfileContent />,
   },
   {
     path: "/privacy",

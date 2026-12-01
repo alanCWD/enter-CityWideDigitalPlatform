@@ -207,6 +207,8 @@
 
     /* ── Fact table ─────────────────────────────────────────── */
     .facts { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+    .facts-scroll { width: 100%; overflow-x: auto; }
+    .facts-scroll .facts { min-width: 34rem; }
     .facts tr { border-bottom: 1px solid var(--line-soft); }
     .facts tr:last-child { border-bottom: 0; }
     .facts th, .facts td { padding: 0.85rem 0; text-align: left; vertical-align: top; }

@@ -74,6 +74,11 @@ const PUBLIC_META: Record<string, PageMeta> = {
     description:
       "What Google recommends for a local business website: helpful pages, unique titles, clean technical basics, structured data and consistent business facts.",
   },
+  "/google-business-profile-content": {
+    title: "What CityWide Manages on Your Google Business Profile | CityWide Digital",
+    description:
+      "Every kind of Google Business Profile content CityWide works with: location details, photos and video, reviews, posts, menus, services and Q&A — plus the current limits.",
+  },
   "/privacy": {
     title: "Privacy Policy — CityWide Digital",
     description: "How CityWide Digital collects, uses and protects business and customer information.",

@@ -12,7 +12,7 @@ The header carries the primary navigation and conversion actions. The footer car
 | React footer markup and content | `src/components/layout/Footer.tsx` |
 | "Ask about CityWide Digital" links and prompt | `src/components/layout/AskAboutCityWide.tsx` |
 | Static guide chrome styles | `public/gbp-guide.css` |
-| Static reference pages | `public/gbp-source-of-truth.html`, `public/gbp-local-listing.html`, `public/google-business-profile-website-sync.html`, `public/google-posts-and-local-seo.html`, `public/ai-search-local-businesses.html`, `public/google-website-best-practices.html` |
+| Static reference pages | `public/gbp-source-of-truth.html`, `public/gbp-local-listing.html`, `public/google-business-profile-website-sync.html`, `public/google-posts-and-local-seo.html`, `public/ai-search-local-businesses.html`, `public/google-website-best-practices.html`, `public/google-business-profile-content.html` |
 
 If the site header or footer changes, update this document and the static guide pages in the same change. Do not create a variant header or footer unless it is for a genuinely different product surface, and never with a reduced link set.
 
@@ -58,7 +58,7 @@ footer
 │   │   └── Ask about CityWide Digital
 │   ├── Products (8 links, each with an icon)
 │   ├── Company (7 links)
-│   └── Guides (6 links)
+│   └── Guides (8 links)
 └── bottom bar
     ├── copyright
     ├── social profile icons
@@ -142,6 +142,8 @@ All current guides, in this order:
 | GBP local listing | `/gbp-local-listing.html` |
 | Google posts and SEO | `/google-posts-and-local-seo.html` |
 | AI search for local businesses | `/ai-search-local-businesses.html` |
+| Website best practices for Google | `/google-website-best-practices.html` |
+| GBP content management | `/google-business-profile-content.html` |
 | Inbox Pro | `/inbox` |
 
 On a static guide page, mark that page's own link with `aria-current="page"`. In React, the same guide entry must exist even though the router page uses the shared component.
@@ -212,7 +214,7 @@ Required CSS hooks:
 - [ ] The assistant icons sit in a horizontal wrapping row, not a vertical stack.
 - [ ] All eight products are present with icons and correct accent colours.
 - [ ] Company column matches the seven-link list; no legal links in it.
-- [ ] Guides column lists all six entries, with `aria-current="page"` on the current static guide.
+- [ ] Guides column lists all eight entries, with `aria-current="page"` on the current static guide.
 - [ ] Social links use the four CityWide profiles above.
 - [ ] X is labelled X and uses the geometric X mark; no Twitter bird or generic platform URLs.
 - [ ] Privacy Policy and Terms of Service remain reachable from static pages.
