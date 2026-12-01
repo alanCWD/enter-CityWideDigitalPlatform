@@ -1,37 +1,48 @@
-# Expand the Google Business Profile capabilities answer
+# New guide: what CityWide manages on your Google Business Profile
 
-## Intended outcome
+## Outcome
 
-The About page FAQ answer to "What kinds of content can CityWide Digital manage on my Google Business Profile?" (section 04, "CityWide Digital and Google") currently lists capabilities in one sentence and stops at "products". It will be rewritten so a visitor can see the full set of Google Business Profile integrations we can work with, grouped and easy to scan.
+Add a standalone guide at `/google-business-profile-content` that sets out every part of a Google Business Profile CityWide works with — location details, photos and video, reviews, posts, menus, services and Q&A. The existing FAQ answer in About > "CityWide Digital and Google" is rewritten first as a short summary that names all of those capabilities and links to the new guide, so the FAQ stays scannable and the detail lives in a page of its own.
 
 ## Scope
 
-- [ ] Update only that single FAQ answer in `src/pages/About.tsx` (section `google`, item starting "What kinds of content can CityWide Digital manage...").
-- [ ] Keep the question wording, the accordion behaviour, the page layout and the existing glass theme styling unchanged.
-- [ ] Replace the one-sentence answer with a short lead-in plus a scan-friendly list covering every integration the user supplied:
-  - [ ] **Location information** — edit your business name, address, phone and hours.
-  - [ ] **Photos and video** — upload media and retrieve customer-submitted photos.
-  - [ ] **Reviews** — read and reply to reviews, and receive notifications when new ones arrive.
-  - [ ] **Posts** — create and update Event, Call to Action and Offer posts.
-  - [ ] **Food menus** — retrieve and update menus, including sections, items, prices and photos.
-  - [ ] **Services** — retrieve and update service lists.
-  - [ ] **Q&A** — retrieve questions and post answers, noting Google is retiring this feature.
-- [ ] Preserve the existing closing point that this content is imported into the website and pushed back out when it changes, so one update keeps Google, the site and other channels aligned.
-- [ ] Keep accuracy: state that product posts cannot be created through the integration, and that Q&A is being retired, rather than implying unlimited support. The current sentence's blanket "products" claim is corrected by this.
-- [ ] The two limitations are presented inside the answer, not as a separate disclaimer block or new page element.
+- [ ] Rewrite the answer to "What kinds of content can CityWide Digital manage on my Google Business Profile?" in `src/pages/About.tsx` as a summary. It keeps the ask, names every capability group in one scannable form (location details, photos and video, reviews and replies, Event/Offer/Call to Action posts, food menus, service lists, Q&A), keeps the point that the content is imported into the website and pushed out when it changes, states the two current limits, and ends with the link "Read the full guide on what CityWide can manage on your Google Business Profile →" pointing to the new guide.
+- [ ] The summary link appears inside the expanded accordion answer, styled like the other answer links on the page, and the question text, accordion behaviour and surrounding FAQ content stay unchanged.
+- [ ] Publish the guide at `/google-business-profile-content` as a React page using the shared glass guide layout: kicker "Guide · Google Business Profile", a descriptive title, a lede, a "Back to FAQ" link, the article body, a "Reviewed 1 December 2026" note, related-guide links and the standard closing CTA.
+- [ ] Publish a crawlable static twin at `public/google-business-profile-content.html` in the same style as the other static guides: full document head (title, description, canonical, robots, Open Graph, Twitter), Article structured data, the standard capsule header and footer, and the same article copy.
+- [ ] The article covers each capability explicitly:
+  - [ ] Location information — editing business name, address, phone, hours and other location details.
+  - [ ] Photos and video — uploading media and retrieving customer-submitted photos.
+  - [ ] Reviews — reading and replying to reviews, and notifications when new reviews arrive, plus how that content carries onto the website.
+  - [ ] Posts — creating and updating Event, Call to Action and Offer posts.
+  - [ ] Food menus — retrieving and updating menus, including sections, items, prices and photos.
+  - [ ] Services — retrieving and updating service lists.
+  - [ ] Q&A — retrieving questions and posting answers, with Google's planned retirement of the feature stated plainly.
+- [ ] The article includes a compact capability table (content type, what can be done, current limit) so the full set is readable at a glance, and a short "what this does not cover" note: product posts cannot be created through the integration, Q&A is being retired, and content still has to exist in Google or be created through the integration before it can flow to the website.
+- [ ] The guide is listed under Guides in the site footer — React footer and every static guide footer — with the label "GBP content management" linking to the static page like the others; the new static page marks its own link as current.
+- [ ] Existing static guides gain a reciprocal link to the new guide in their "Related guides and services" block where it fits.
+- [ ] The route, page metadata (unique title and meta description), `public/sitemap.xml` entry (yearly, priority 0.6, lastmod 2026-12-01), `public/llms.txt` key-pages line, and the static reference list and Guides count in `docs/footer-standard.md` are updated.
 
-## Explicit exclusions
+## Preserve
 
-- No changes to other questions in the same section or to any other FAQ section on the About page.
-- No changes to other pages, articles, static HTML guides, routes, metadata or navigation.
-- No new claims of features beyond the integration list supplied, and no new UI components, styling or icons.
-- No backend, data or integration work; this is a copy change on an existing static page.
+- Every existing guide, route, footer link, sitemap entry, metadata record and article stays as it is apart from the added Guides links.
+- The shared glass layout and `gp-*` styles, header and footer standard, logo, contact details, pricing and trial wording.
+- The current FAQ question set and order on the About page; only this one answer changes.
+
+## Exclusions
+
+- No new Guides hub or index page; the footer's Guides column stays the entry point.
+- No images, illustrations, icon sets or design-system changes.
+- No claims about capabilities beyond the supplied integration list; in particular the guide does not imply product posts can be created, does not treat Q&A as permanent, and does not promise specific Google search outcomes.
+- No backend, database, authentication, analytics, payment or dependency changes, and no changes to dashboard, portal or other product pages.
 
 ## Assumptions (non-blocking)
 
-- A lead-in sentence followed by a definition-style list reads better than one long paragraph in an accordion, and uses styling already available on the page.
-- "Posts" is described by post type (Event, Call to Action, Offer) and "products" is only mentioned as a gap, since product posts are not creatable through the integration.
+- The guide is framed as the set of Google Business Profile capabilities CityWide works with, using the user-supplied list as the source of truth for detail and limits.
+- The FAQ answer links to the app route `/google-business-profile-content`, matching the newest guide links on the page, while footers link to the static twin like the other guides.
 
 ## Done when
 
-- The answer expands inside the existing accordion, lists all seven capability groups with their specifics, is readable on mobile widths (no overflow or cramped layout), and the project lint check passes.
+- Opening the About FAQ answer shows the rewritten summary and a working link to the guide.
+- The guide route and its static twin present the same article, with unique title, description and canonical, and the full capability list including the product-post and Q&A limits.
+- Footer, sitemap, llms.txt and footer-standard references each contain the new guide once; lint and type checking pass and existing guides still render.
