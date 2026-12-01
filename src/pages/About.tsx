@@ -37,7 +37,7 @@ const values = [
 const faqSections = [
   {
     id: "web-apps",
-    title: "Why We Build Web Apps",
+    title: "Why CityWide Digital Builds Web Apps",
     subtitle: "What makes our approach different — and better",
     items: [
       {
