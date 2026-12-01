@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Target, Lightbulb, Shield, Users, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Layout from "@/components/layout/Layout";
@@ -492,6 +493,23 @@ const faqSections = [
 ];
 
 export default function About() {
+  const [openFaq, setOpenFaq] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const openFromHash = () => {
+      const hash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+      if (!hash) return;
+      const section = faqSections.find((candidate) =>
+        candidate.items.some((_, index) => `${candidate.id}-${index}` === hash),
+      );
+      if (section) setOpenFaq((current) => ({ ...current, [section.id]: hash }));
+    };
+
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+    return () => window.removeEventListener("hashchange", openFromHash);
+  }, []);
+
   return (
     <Layout variant="glass">
       <GlassHero
@@ -565,6 +583,40 @@ export default function About() {
           </div>
 
           <div className="space-y-6">
+            <nav aria-label="Questions in this FAQ" className="gp-panel gp-panel--soft p-6 md:p-8">
+              <p className="gp-kicker">Jump to a question</p>
+              <div className="mt-6 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+                {faqSections.map((section, index) => (
+                  <div key={section.id}>
+                    <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.18em] text-[var(--gp-ink-55)]">
+                      {String(index + 1).padStart(2, "0")} / {section.title}
+                    </p>
+                    <ul className="mt-3 space-y-2.5">
+                      {section.items.map((item, i) => {
+                        const id = `${section.id}-${i}`;
+                        const isActive = openFaq[section.id] === id;
+                        return (
+                          <li key={id}>
+                            <a
+                              href={`#${id}`}
+                              aria-current={isActive ? "true" : undefined}
+                              className={`text-[12.5px] leading-relaxed transition-colors ${
+                                isActive
+                                  ? "text-[var(--gp-ice)]"
+                                  : "text-[var(--gp-ink-72)] hover:text-[var(--gp-ink)]"
+                              }`}
+                            >
+                              {item.q}
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </nav>
+
             {faqSections.map((section, index) => (
               <div key={section.id} className="gp-panel overflow-hidden">
                 <div className="border-b border-white/8 px-6 py-5 md:px-8">
@@ -572,9 +624,21 @@ export default function About() {
                   <p className="gp-body mt-2 text-[13px]">{section.subtitle}</p>
                 </div>
                 <div className="px-6 md:px-8">
-                  <Accordion type="single" collapsible>
+                  <Accordion
+                    type="single"
+                    collapsible
+                    value={openFaq[section.id] ?? ""}
+                    onValueChange={(value) =>
+                      setOpenFaq((current) => ({ ...current, [section.id]: value }))
+                    }
+                  >
                     {section.items.map((item, i) => (
-                      <AccordionItem key={i} value={`${section.id}-${i}`} className="border-b-0">
+                      <AccordionItem
+                        key={i}
+                        id={`${section.id}-${i}`}
+                        value={`${section.id}-${i}`}
+                        className="border-b-0 scroll-mt-28"
+                      >
                         <AccordionTrigger className="gp-accordion-trigger gap-4 py-4 text-left text-sm font-normal text-[var(--gp-ink)] hover:no-underline">
                           {item.q}
                         </AccordionTrigger>
