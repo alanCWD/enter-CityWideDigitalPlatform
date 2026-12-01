@@ -77,7 +77,7 @@ const PUBLIC_META: Record<string, PageMeta> = {
   "/google-business-profile-content": {
     title: "What CityWide Manages on Your Google Business Profile | CityWide Digital",
     description:
-      "Every kind of Google Business Profile content CityWide works with: location details, photos and video, reviews, posts, menus, services and Q&A — plus the current limits.",
+      "What CityWide can manage on a Google Business Profile: location details, photos and video, reviews, posts, menus and services — plus the product-post limit and Google's discontinued Q&A API.",
   },
   "/privacy": {
     title: "Privacy Policy — CityWide Digital",

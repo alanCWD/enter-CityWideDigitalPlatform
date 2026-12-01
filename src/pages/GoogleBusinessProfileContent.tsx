@@ -36,8 +36,8 @@ const capabilities = [
     body: "You can retrieve and update your service lists. For contractors, trades, clinics and professional services, that keeps the work you offer identical on Google, on your website and in your directory listings, which is exactly what customers and search engines need in order to understand the business.",
   },
   {
-    title: "7. Q&A",
-    body: "You can retrieve the questions customers have asked and post answers. Google is retiring the Q&A feature, so treat it as a transitional channel: answer while it is still available, but do not build a long-term process around it or expect it to remain on every profile.",
+    title: "7. Q&A (discontinued)",
+    body: "Google's My Business Q&A API was discontinued on 3 November 2025, so CityWide can no longer retrieve customer questions or post answers through the integration. Q&A is therefore not part of what the platform manages today, and any questions or answers still showing on a profile sit outside the sync.",
   },
 ];
 
@@ -48,7 +48,7 @@ const atAGlance = [
   ["Posts", "Create and update Event, Call to Action and Offer posts", "Product posts cannot be created through the integration"],
   ["Food menus", "Retrieve and update menus, sections, items, prices and photos", "—"],
   ["Services", "Retrieve and update service lists", "—"],
-  ["Q&A", "Retrieve questions and post answers", "Google is retiring the feature"],
+  ["Q&A", "Not available through the integration", "Google discontinued the Q&A API on 3 November 2025"],
 ];
 
 const related = [
@@ -75,7 +75,7 @@ export default function GoogleBusinessProfileContent() {
       <GlassHero
         kicker="Guide · Google Business Profile"
         title="What CityWide Digital Can Manage on Your Google Business Profile"
-        lede="Your Google Business Profile holds more than a name and opening hours. Here is every kind of content CityWide works with — and what happens when you update it."
+        lede="Your Google Business Profile holds more than a name and opening hours. Here is what CityWide can manage, what Google has changed, and what happens when you update your profile."
       />
 
       <section className="gp-section">
@@ -94,10 +94,11 @@ export default function GoogleBusinessProfileContent() {
             <div className="mt-8 space-y-10">
               <p className="text-lg leading-relaxed text-muted-foreground">
                 Google Business Profile is the most complete, Google-verified record of a local business. Alongside
-                location details it can hold photos and video, reviews, posts, menus, services and Q&amp;A. CityWide
-                connects to that content so it can be managed from one place, imported into your website, and pushed
-                out to your other channels when it changes. This guide covers each content type, what you can do with
-                it, and the two limits that apply today.
+                location details it can hold photos and video, reviews, posts, menus, services and Q&amp;A — though
+                the Q&amp;A API was discontinued on 3 November 2025. CityWide connects to that content so it can be
+                managed from one place, imported into your website, and pushed out to your other channels when it
+                changes. This guide covers each content type, what you can do with it, and the two limits that apply
+                today.
               </p>
 
               {capabilities.map((section) => (
@@ -165,7 +166,7 @@ export default function GoogleBusinessProfileContent() {
                 <ul className="space-y-3 pl-1">
                   {[
                     "Product posts cannot be created through the integration — publish those in Google directly.",
-                    "Q&A is being retired by Google, so it should not be the foundation of a long-term content plan.",
+                    "Q&A is no longer available: Google discontinued the My Business Q&A API on 3 November 2025.",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-3 leading-relaxed text-muted-foreground">
                       <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-primary" />
@@ -216,8 +217,8 @@ export default function GoogleBusinessProfileContent() {
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   Location details, media, reviews, posts, menus and services feed the website and your other channels
-                  from one place — with the product-post and Q&amp;A limits stated plainly, so nothing is promised that
-                  the integration cannot do.
+                  from one place — with the product-post limit and Google's discontinued Q&amp;A API stated plainly,
+                  so nothing is promised that the integration cannot do.
                 </p>
               </div>
             </div>

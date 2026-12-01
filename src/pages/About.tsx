@@ -155,7 +155,7 @@ const faqSections = [
         a: "",
         renderAnswer: () => (
           <div className="space-y-3 text-muted-foreground leading-relaxed">
-            <p>CityWide works with the full set of content on your Google Business Profile:</p>
+            <p>CityWide works with your Google Business Profile content:</p>
             <ul className="space-y-2 pl-1">
               {[
                 "Location information — name, address, phone, hours and other business details.",
@@ -164,7 +164,7 @@ const faqSections = [
                 "Posts — Event, Call to Action and Offer posts.",
                 "Food menus — sections, items, prices and photos.",
                 "Services — your service lists.",
-                "Q&A — questions and answers, while the feature is still available.",
+                "Q&A — discontinued: Google's Q&A API ended on 3 November 2025.",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3 leading-relaxed">
                   <span className="mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-primary" />
@@ -175,7 +175,7 @@ const faqSections = [
             <p>
               CityWide imports that content into your website and pushes updates out when things change, so one
               update keeps your site, Google presence and other channels aligned. Two limits apply today: product
-              posts can't be created through the integration, and Google is retiring Q&A.
+              posts can't be created through the integration, and Google discontinued the Q&A API on 3 November 2025.
             </p>
             <p>
               <Link
