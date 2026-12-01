@@ -94,11 +94,10 @@ export default function GoogleBusinessProfileContent() {
             <div className="mt-8 space-y-10">
               <p className="text-lg leading-relaxed text-muted-foreground">
                 Google Business Profile is the most complete, Google-verified record of a local business. Alongside
-                location details it can hold photos and video, reviews, posts, menus, services and Q&amp;A — though
-                the Q&amp;A API was discontinued on 3 November 2025. CityWide connects to that content so it can be
-                managed from one place, imported into your website, and pushed out to your other channels when it
-                changes. This guide covers each content type, what you can do with it, and the two limits that apply
-                today.
+                location details it can hold photos and video, reviews, posts, menus, and services. CityWide Digital
+                connects to that content so it can be managed from one place, imported into your website, and pushed
+                out to your other channels when it changes. This guide covers each content type, what you can do with
+                it.
               </p>
 
               {capabilities.map((section) => (
