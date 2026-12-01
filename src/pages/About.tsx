@@ -583,42 +583,35 @@ export default function About() {
           </div>
 
           <div className="space-y-6">
-            <nav aria-label="Questions in this FAQ" className="gp-panel gp-panel--soft p-6 md:p-8">
-              <p className="gp-kicker">Jump to a question</p>
-              <div className="mt-6 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+            <nav aria-label="FAQ sections" className="gp-panel gp-panel--soft p-6 md:p-8">
+              <p className="gp-kicker">Jump to a section</p>
+              <div className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
                 {faqSections.map((section, index) => (
-                  <div key={section.id}>
-                    <p className="font-mono text-[10px] uppercase leading-relaxed tracking-[0.18em] text-[var(--gp-ink-55)]">
-                      {String(index + 1).padStart(2, "0")} / {section.title}
-                    </p>
-                    <ul className="mt-3 space-y-2.5">
-                      {section.items.map((item, i) => {
-                        const id = `${section.id}-${i}`;
-                        const isActive = openFaq[section.id] === id;
-                        return (
-                          <li key={id}>
-                            <a
-                              href={`#${id}`}
-                              aria-current={isActive ? "true" : undefined}
-                              className={`text-[12.5px] leading-relaxed transition-colors ${
-                                isActive
-                                  ? "text-[var(--gp-ice)]"
-                                  : "text-[var(--gp-ink-72)] hover:text-[var(--gp-ink)]"
-                              }`}
-                            >
-                              {item.q}
-                            </a>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
+                  <a
+                    key={section.id}
+                    href={`#faq-${section.id}`}
+                    className="group block rounded-lg transition-colors"
+                  >
+                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--gp-ink-55)]">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span className="mt-1.5 block text-sm leading-snug text-[var(--gp-ink)] transition-colors group-hover:text-[var(--gp-ice)]">
+                      {section.title}
+                    </span>
+                    <span className="mt-1.5 block text-[12.5px] leading-relaxed text-[var(--gp-ink-72)]">
+                      {section.subtitle}
+                    </span>
+                  </a>
                 ))}
               </div>
             </nav>
 
             {faqSections.map((section, index) => (
-              <div key={section.id} className="gp-panel overflow-hidden">
+              <div
+                key={section.id}
+                id={`faq-${section.id}`}
+                className="gp-panel overflow-hidden scroll-mt-28"
+              >
                 <div className="border-b border-white/8 px-6 py-5 md:px-8">
                   <p className="gp-kicker">{String(index + 1).padStart(2, "0")} / {section.title}</p>
                   <p className="gp-body mt-2 text-[13px]">{section.subtitle}</p>
