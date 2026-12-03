@@ -54,6 +54,11 @@ const PUBLIC_META: Record<string, PageMeta> = {
     description:
       "CityWide Digital's guides to Google Business Profile management, local search and AI search — one article per topic, each at a single address.",
   },
+  "/google-business-profile-website-sync": {
+    title: "Google Business Profile–Synced Websites | CityWide Digital",
+    description:
+      "CityWide Digital builds and hosts websites that synchronise name, address, phone, hours, menus, products, posts and reviews from a Google Business Profile. You update Google; the website follows. Plans from $197/mo CAD.",
+  },
   "/gbp-source-of-truth": {
     title: "Google Business Profile as Your Source of Truth | CityWide Digital",
     description:

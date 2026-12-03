@@ -17,7 +17,10 @@ surfaces cannot publish the same article at two primary addresses.
    `sitemap.xml`.
 5. `sitemap.xml` lists canonicals only — never a secondary copy.
 6. Internal links point at the canonical URL, not at a secondary copy.
-7. Prefer a redirect over a canonical when the host can return one.
+7. A canonical URL must resolve to a published page. Recording a canonical that
+   only has a static twin is not enough — a twin at `/slug.html` does not make
+   `/slug` exist.
+8. Prefer a redirect over a canonical when the host can return one.
 
 ## Canonical registry
 
