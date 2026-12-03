@@ -131,6 +131,13 @@ const sections: GuideSection[] = [
         description:
           "How the dashboard Inbox brings customer conversations together, and the planned standalone app.",
       },
+      {
+        title: "CityWide Pages",
+        href: "https://citywide-pages.citywidedigital.ca/",
+        kicker: "Product · Facebook pages",
+        description:
+          "Turn an existing Facebook business page into a real, searchable website that refreshes daily and checks itself against your Google listing.",
+      },
     ],
   },
 ];
