@@ -157,13 +157,6 @@ const sections: GuideSection[] = [
   },
 ];
 
-// Count each external or internal destination once: the same product can be
-// listed under more than one topic (CityWide Pages sits under Facebook and
-// Products).
-const guideCount = new Set(
-  sections.flatMap((section) => section.items.map((item) => item.href)),
-).size;
-
 function GuideCard({ guide }: { guide: GuideItem }) {
   const className = "gp-panel gp-panel--hover group flex h-full flex-col p-7 md:p-8";
   const body = (
@@ -204,10 +197,10 @@ export default function Guides() {
     <Layout variant="glass">
       <GlassHero
         kicker="CityWide Digital · Guides"
-        title="Guides to what Google actually reads"
-        lede="Long-form answers on Google Business Profile management, local search, AI search and the tools that run alongside them — grouped by topic, one article per address."
+        title="Guides to the latest updates to Google, Meta and AI browsers"
+        lede="Answers and updates on the latest shifts on Google Business Profile management, local search, AI search and the tools that run alongside them."
       >
-        <span className="gp-kicker">{guideCount} guides · One address per guide</span>
+        <span className="gp-kicker">Policy Updates &amp; CityWide Digital Commentary</span>
       </GlassHero>
 
       <section className="gp-section">
