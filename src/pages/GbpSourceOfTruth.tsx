@@ -67,7 +67,7 @@ export default function GbpSourceOfTruth() {
               <p className="text-muted-foreground leading-relaxed">
                 By designating your Google Business Profile as that source of truth — and managing it through{" "}
                 <a
-                  href="https://citywidedigital.ca"
+                  href="https://www.citywidedigital.ca"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors"
@@ -99,7 +99,7 @@ export default function GbpSourceOfTruth() {
               <p className="text-muted-foreground leading-relaxed">
                 Any time you adjust your GBP — whether it's new hours, a holiday closure, or a new service —{" "}
                 <a
-                  href="https://citywidedigital.ca"
+                  href="https://www.citywidedigital.ca"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors"
@@ -227,7 +227,7 @@ export default function GbpSourceOfTruth() {
                 CityWide amplifies this by taking a single GBP post and publishing it across your connected social
                 channels. Instead of copying and pasting content into separate apps, you create one update in your{" "}
                 <a
-                  href="https://citywidedigital.ca"
+                  href="https://www.citywidedigital.ca"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors"
@@ -300,7 +300,7 @@ export default function GbpSourceOfTruth() {
               <p className="text-muted-foreground leading-relaxed">
                 Once you log into your{" "}
                 <a
-                  href="https://citywidedigital.ca"
+                  href="https://www.citywidedigital.ca"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors"

@@ -417,7 +417,7 @@ const faqSections = [
           <p className="text-muted-foreground leading-relaxed">
             When GBP is your source of truth, your core business details stay consistent everywhere, and{" "}
             <a
-              href="https://citywidedigital.ca"
+              href="https://www.citywidedigital.ca"
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors"
@@ -476,7 +476,7 @@ const faqSections = [
             The optimal play is GBP-first, with Facebook and other socials used as distribution channels that pull
             from your source of truth. Complete and maintain your GBP,{" "}
             <a
-              href="https://citywidedigital.ca"
+              href="https://www.citywidedigital.ca"
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors"
