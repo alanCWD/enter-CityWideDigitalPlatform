@@ -104,7 +104,15 @@ const sections: GuideSection[] = [
   {
     id: "facebook",
     title: "Facebook",
-    items: [],
+    items: [
+      {
+        title: "CityWide Pages",
+        href: "https://citywide-pages.citywidedigital.ca/",
+        kicker: "Product · Facebook pages",
+        description:
+          "Turn an existing Facebook business page into a real, searchable website that refreshes daily and checks itself against your Google listing.",
+      },
+    ],
   },
   {
     id: "instagram",
@@ -142,7 +150,12 @@ const sections: GuideSection[] = [
   },
 ];
 
-const guideCount = sections.reduce((total, section) => total + section.items.length, 0);
+// Count each external or internal destination once: the same product can be
+// listed under more than one topic (CityWide Pages sits under Facebook and
+// Products).
+const guideCount = new Set(
+  sections.flatMap((section) => section.items.map((item) => item.href)),
+).size;
 
 function GuideCard({ guide }: { guide: GuideItem }) {
   const className = "gp-panel gp-panel--hover group flex h-full flex-col p-7 md:p-8";
