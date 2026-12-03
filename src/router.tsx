@@ -4,6 +4,7 @@ import BusinessOnlineHealthCheckout from "./pages/BusinessOnlineHealthCheckout";
 import Services from "./pages/Services";
 import Pricing from "./pages/Pricing";
 import About from "./pages/About";
+import Guides from "./pages/Guides";
 import Crew from "./pages/Crew";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
@@ -111,6 +112,11 @@ export const routers = [
     path: "/contact",
     name: "contact",
     element: <Contact />,
+  },
+  {
+    path: "/guides",
+    name: "guides",
+    element: <Guides />,
   },
   {
     path: "/gbp-source-of-truth",

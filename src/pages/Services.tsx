@@ -313,7 +313,7 @@ export default function Services() {
 
                     {service.id === "website-builder" && (
                       <a
-                        href="/google-business-profile-website-sync.html"
+                        href="/google-business-profile-website-sync"
                         className="mt-5 inline-flex items-center gap-2 border-b border-white/20 pb-1 font-mono text-[0.625rem] uppercase tracking-[0.2em] text-[var(--gp-ice)] transition-colors hover:border-white/50 hover:text-[var(--gp-ink)]"
                       >
                         What syncs, and how fast
@@ -344,7 +344,7 @@ export default function Services() {
                         </>
                       ) : service.id === "website-builder" ? (
                         <>
-                          <a href="/google-business-profile-website-sync.html" className="gp-btn-ghost gp-btn-ghost--app">
+                          <a href="/google-business-profile-website-sync" className="gp-btn-ghost gp-btn-ghost--app">
                             Learn More
                           </a>
                           <Link to="/pricing#start-trial" className="gp-btn gp-btn--app">

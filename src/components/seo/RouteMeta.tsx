@@ -49,6 +49,11 @@ const PUBLIC_META: Record<string, PageMeta> = {
     description:
       "Talk to CityWide Digital about a Google Business Profile–synced website, or book a 15-minute demo of the sync in action.",
   },
+  "/guides": {
+    title: "Guides — Google Business Profile, Local SEO & AI Search | CityWide Digital",
+    description:
+      "CityWide Digital's guides to Google Business Profile management, local search and AI search — one article per topic, each at a single address.",
+  },
   "/gbp-source-of-truth": {
     title: "Google Business Profile as Your Source of Truth | CityWide Digital",
     description:

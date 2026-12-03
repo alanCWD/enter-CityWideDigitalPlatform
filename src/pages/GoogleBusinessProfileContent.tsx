@@ -197,7 +197,7 @@ export default function GoogleBusinessProfileContent() {
                   ))}
                   <li>
                     <a
-                      href="/google-business-profile-website-sync.html"
+                      href="/google-business-profile-website-sync"
                       className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2 transition-colors hover:text-primary/80"
                     >
                       Google Business Profile–synced websites

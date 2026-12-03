@@ -139,7 +139,7 @@ const faqSections = [
             your GBP, we ensure your entire online presence starts from the most authoritative source available and
             stays in sync with it automatically.{" "}
             <a
-              href="/gbp-local-listing.html"
+              href="/gbp-local-listing"
               className="text-primary underline underline-offset-2 hover:text-primary/80 font-medium transition-colors"
             >
               Read our full guide on why GBP is your most important local listing →
@@ -200,7 +200,7 @@ const faqSections = [
             likely to keep your profile fully optimised — which supports better rankings in the Local Pack and more
             discovery from "near me" searches. Your business{" "}
             <a
-              href="/gbp-source-of-truth.html"
+              href="/gbp-source-of-truth"
               className="text-primary underline underline-offset-2 hover:text-primary/80 font-medium transition-colors"
             >
               source of truth

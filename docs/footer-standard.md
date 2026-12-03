@@ -137,16 +137,17 @@ All current guides, in this order:
 
 | Label | Link |
 | --- | --- |
-| GBP synced websites | `/google-business-profile-website-sync.html` |
-| GBP as source of truth | `/gbp-source-of-truth.html` |
-| GBP local listing | `/gbp-local-listing.html` |
-| Google posts and SEO | `/google-posts-and-local-seo.html` |
-| AI search for local businesses | `/ai-search-local-businesses.html` |
-| Website best practices for Google | `/google-website-best-practices.html` |
-| GBP content management | `/google-business-profile-content.html` |
+| All guides | `/guides` |
+| GBP synced websites | `/google-business-profile-website-sync` |
+| GBP as source of truth | `/gbp-source-of-truth` |
+| GBP local listing | `/gbp-local-listing` |
+| Google posts and SEO | `/google-posts-and-local-seo` |
+| AI search for local businesses | `/ai-search-local-businesses` |
+| Website best practices for Google | `/google-website-best-practices` |
+| GBP content management | `/google-business-profile-content` |
 | Inbox Pro | `/inbox` |
 
-On a static guide page, mark that page's own link with `aria-current="page"`. In React, the same guide entry must exist even though the router page uses the shared component.
+Guide links point at the canonical URL of each article, never at its `.html` static twin. Every guide must have a row in `docs/guide-canonical-registry.md` before it is added here. On a static guide page, mark that page's own link with `aria-current="page"`. In React, the same guide entry must exist even though the router page uses the shared component.
 
 ## Bottom bar
 
