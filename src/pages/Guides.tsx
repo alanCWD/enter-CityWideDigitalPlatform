@@ -99,6 +99,13 @@ const sections: GuideSection[] = [
           "The pages, titles and technical basics Google's own guidance asks a local site to get right.",
         updated: "Updated 26 November 2026",
       },
+      {
+        title: "CityWide Pages",
+        href: "https://citywide-pages.citywidedigital.ca/",
+        kicker: "Product · Facebook pages",
+        description:
+          "Turn an existing Facebook business page into a real, searchable website that refreshes daily and checks itself against your Google listing.",
+      },
     ],
   },
   {
