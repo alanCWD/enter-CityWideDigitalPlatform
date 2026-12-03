@@ -24,7 +24,7 @@ surfaces cannot publish the same article at two primary addresses.
 
 ## Canonical registry
 
-| Article | Owner | Canonical URL | Secondary copy | Status | Last reviewed |
+| Article | Owner | Canonical URL | Secondary copy | Status | Last updated |
 | --- | --- | --- | --- | --- | --- |
 | GBP-synced websites | CityWide main site | https://www.citywidedigital.ca/google-business-profile-website-sync | `/google-business-profile-website-sync.html` (static twin, canonicalises) | Published | 21 Nov 2026 |
 | Google Business Profile as your source of truth | CityWide main site | https://www.citywidedigital.ca/gbp-source-of-truth | `/gbp-source-of-truth.html` (static twin, canonicalises) | Published | 21 Nov 2026 |

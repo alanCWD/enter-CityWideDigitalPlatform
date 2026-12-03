@@ -54,4 +54,4 @@ Not synchronised: content that does not exist in Google, such as custom page cop
 
 - This file is an optional summary for tools that choose to read it. It is not a registration and does not guarantee inclusion in any search or AI answer.
 - Google Search ignores llms.txt. Pages are also submitted through the sitemap at https://www.citywidedigital.ca/sitemap.xml.
-- Last reviewed: 21 November 2026.
+- Last updated: 21 November 2026.

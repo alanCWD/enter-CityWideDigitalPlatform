@@ -89,7 +89,7 @@ export default function GoogleBusinessProfileContent() {
               Back to FAQ
             </Link>
 
-            <p className="gp-kicker">Guide · Reviewed 1 December 2026</p>
+            <p className="gp-kicker">Guide · Updated 1 December 2026</p>
 
             <div className="mt-8 space-y-10">
               <p className="text-lg leading-relaxed text-muted-foreground">

@@ -137,7 +137,7 @@ export default function GooglePostsAndLocalSeo() {
               Back to FAQ
             </Link>
 
-            <p className="gp-kicker">Guide · Reviewed 25 November 2026</p>
+            <p className="gp-kicker">Guide · Updated 25 November 2026</p>
 
             <div className="mt-8 space-y-10">
               <p className="text-lg leading-relaxed text-muted-foreground">

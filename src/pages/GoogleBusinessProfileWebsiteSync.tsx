@@ -231,7 +231,7 @@ export default function GoogleBusinessProfileWebsiteSync() {
       <section className="gp-section">
         <div className="gp-shell">
           <div className="gp-panel gp-article mx-auto max-w-[860px] px-6 py-10 md:px-10 md:py-12">
-            <p className="gp-kicker">Service guide · Reviewed 21 November 2026</p>
+            <p className="gp-kicker">Service guide · Updated 21 November 2026</p>
 
             <div className="mt-9 space-y-10">
               <div className="space-y-4">

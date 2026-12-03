@@ -18,7 +18,7 @@ const guides = [
     kicker: "Guide · Synced websites",
     description:
       "How a website is built from your Google Business Profile, and what changes when the profile changes.",
-    reviewed: "Reviewed 21 November 2026",
+    updated: "Updated 21 November 2026",
   },
   {
     title: "Your Google Business Profile as the source of truth",
@@ -26,7 +26,7 @@ const guides = [
     kicker: "Guide · Profile management",
     description:
       "Why the profile should be the master record for your website, social channels and directories.",
-    reviewed: "Reviewed 21 November 2026",
+    updated: "Updated 21 November 2026",
   },
   {
     title: "Google Business Profile as your most important local listing",
@@ -34,7 +34,7 @@ const guides = [
     kicker: "Guide · Local search",
     description:
       "Why Google Business Profile drives Search, Maps and the Local Pack more than any other listing.",
-    reviewed: "Reviewed 21 November 2026",
+    updated: "Updated 21 November 2026",
   },
   {
     title: "Do Google Posts and social media actually help SEO?",
@@ -42,7 +42,7 @@ const guides = [
     kicker: "Guide · Local SEO",
     description:
       "What Google posting, social syndication and website content each contribute to local visibility.",
-    reviewed: "Reviewed 25 November 2026",
+    updated: "Updated 25 November 2026",
   },
   {
     title: "AI search for local businesses",
@@ -50,7 +50,7 @@ const guides = [
     kicker: "Guide · AI search",
     description:
       "How AI answer tools find local businesses, and what accurate profile data changes for them.",
-    reviewed: "Reviewed 26 November 2026",
+    updated: "Updated 26 November 2026",
   },
   {
     title: "Website best practices for Google: a local business guide",
@@ -58,7 +58,7 @@ const guides = [
     kicker: "Guide · Websites",
     description:
       "The pages, titles and technical basics Google's own guidance asks a local site to get right.",
-    reviewed: "Reviewed 26 November 2026",
+    updated: "Updated 26 November 2026",
   },
   {
     title: "What CityWide manages on your Google Business Profile",
@@ -66,7 +66,7 @@ const guides = [
     kicker: "Guide · Profile content",
     description:
       "The profile content CityWide works with — location details, photos, reviews, posts, menus and services — and the limits Google sets.",
-    reviewed: "Reviewed 1 December 2026",
+    updated: "Updated 1 December 2026",
   },
 ];
 
@@ -102,7 +102,7 @@ export default function Guides() {
                     {guide.title}
                   </h2>
                   <p className="gp-body mt-3 text-sm">{guide.description}</p>
-                  <p className="gp-kicker mt-6">{guide.reviewed}</p>
+                  <p className="gp-kicker mt-6">{guide.updated}</p>
                 </Link>
               </li>
             ))}
