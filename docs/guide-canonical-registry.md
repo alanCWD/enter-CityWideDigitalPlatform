@@ -33,7 +33,7 @@ surfaces cannot publish the same article at two primary addresses.
 | AI search for local businesses | CityWide main site | https://www.citywidedigital.ca/ai-search-local-businesses | `/ai-search-local-businesses.html` (static twin, canonicalises) | Published | 26 Nov 2026 |
 | Website best practices for Google | CityWide main site | https://www.citywidedigital.ca/google-website-best-practices | `/google-website-best-practices.html` (static twin, canonicalises) | Published | 26 Nov 2026 |
 | What CityWide manages on your Google Business Profile | CityWide main site | https://www.citywidedigital.ca/google-business-profile-content | `/google-business-profile-content.html` (static twin, canonicalises) | Published | 1 Dec 2026 |
-| The Instagram Creator Guide (December 2026) | Creator Campaigns app | Not confirmed — pending the app's hosting decision | Unknown | Not linked from this site | 3 Dec 2026 |
+| The Instagram Creator Guide (December 2026) | Creator Campaigns app | https://creator-campaigns.citywidedigital.ca/guides/instagram-creator-guide | None | Published on its own hostname; linked from `/guides` (Instagram) | 2 Dec 2026 |
 
 ## Shared model and decisions
 
@@ -46,9 +46,18 @@ surfaces cannot publish the same article at two primary addresses.
   a static single-page deployment: at the canonical URL the initial HTML is the
   app shell, while the twin ships the full article text and declares the
   canonical URL. The twins are therefore secondary copies, not alternatives.
-- The Instagram Creator Guide is not linked until its canonical URL is agreed.
-  When it is, replace the "Not confirmed" row with the URL, and add it to
-  `/guides` only if the main site is to list it.
+- The Creator Campaigns app is published on its own hostname,
+  `creator-campaigns.citywidedigital.ca`, so its guides keep their canonical
+  URL there. The main site links to those guides from the `/guides` hub and does
+  not republish them; with separate hostnames there is no cross-host canonical
+  to set. Cross-host URLs stay out of this site's `sitemap.xml`, which lists
+  only `www.citywidedigital.ca` pages.
+- Verified 3 December 2026: the Instagram guide URL returns `200` and its body
+  renders. Its initial HTML still carries the Creator Campaigns app-level title,
+  description and `og:image` (including the preview host), and its own
+  `sitemap.xml` lists only the homepage. Those are Creator Campaigns deployment
+  items, not links the main site can fix; recheck them before treating the
+  article's head tags as canonical.
 
 ## Verification
 

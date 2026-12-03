@@ -109,7 +109,16 @@ const sections: GuideSection[] = [
   {
     id: "instagram",
     title: "Instagram",
-    items: [],
+    items: [
+      {
+        title: "The Instagram Creator Guide",
+        href: "https://creator-campaigns.citywidedigital.ca/guides/instagram-creator-guide",
+        kicker: "Guide · Instagram",
+        description:
+          "How Instagram's ranking systems decide who sees your content, the three signals that matter, and what creators can act on — with the sourcing limits stated.",
+        updated: "Updated 2 December 2026",
+      },
+    ],
   },
   {
     id: "products",
@@ -129,8 +138,9 @@ const sections: GuideSection[] = [
 const guideCount = sections.reduce((total, section) => total + section.items.length, 0);
 
 function GuideCard({ guide }: { guide: GuideItem }) {
-  return (
-    <Link to={guide.href} className="gp-panel gp-panel--hover group flex h-full flex-col p-7 md:p-8">
+  const className = "gp-panel gp-panel--hover group flex h-full flex-col p-7 md:p-8";
+  const body = (
+    <>
       <div className="flex items-start justify-between gap-4">
         <span className="gp-kicker">{guide.kicker}</span>
         <ArrowUpRight
@@ -142,6 +152,22 @@ function GuideCard({ guide }: { guide: GuideItem }) {
       <h3 className="mt-6 text-xl font-light leading-snug text-[var(--gp-ink)] md:text-2xl">{guide.title}</h3>
       <p className="gp-body mt-3 text-sm">{guide.description}</p>
       {guide.updated ? <p className="gp-kicker mt-6">{guide.updated}</p> : null}
+    </>
+  );
+
+  // Guides owned by another CityWide product keep their canonical URL on their
+  // own hostname; link out rather than routing into this app.
+  if (/^https?:\/\//.test(guide.href)) {
+    return (
+      <a href={guide.href} className={className}>
+        {body}
+      </a>
+    );
+  }
+
+  return (
+    <Link to={guide.href} className={className}>
+      {body}
     </Link>
   );
 }
