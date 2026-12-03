@@ -35,14 +35,12 @@ const footerLinks: Record<string, FooterLink[]> = {
   ],
   Guides: [
     { label: "All guides", href: "/guides" },
-    { label: "GBP synced websites", href: "/google-business-profile-website-sync" },
-    { label: "GBP as source of truth", href: "/gbp-source-of-truth" },
-    { label: "GBP local listing", href: "/gbp-local-listing" },
-    { label: "Google posts and SEO", href: "/google-posts-and-local-seo" },
-    { label: "AI search for local businesses", href: "/ai-search-local-businesses" },
-    { label: "Website best practices for Google", href: "/google-website-best-practices" },
-    { label: "GBP content management", href: "/google-business-profile-content" },
-    { label: "Inbox Pro", href: "/inbox" },
+    { label: "Google Business Profile", href: "/guides#google-business-profile" },
+    { label: "AI Search", href: "/guides#ai-search" },
+    { label: "Websites", href: "/guides#websites" },
+    { label: "Facebook", href: "/guides#facebook" },
+    { label: "Instagram", href: "/guides#instagram" },
+    { label: "Products", href: "/guides#products" },
   ],
 };
 

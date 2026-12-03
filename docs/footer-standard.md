@@ -138,16 +138,14 @@ All current guides, in this order:
 | Label | Link |
 | --- | --- |
 | All guides | `/guides` |
-| GBP synced websites | `/google-business-profile-website-sync` |
-| GBP as source of truth | `/gbp-source-of-truth` |
-| GBP local listing | `/gbp-local-listing` |
-| Google posts and SEO | `/google-posts-and-local-seo` |
-| AI search for local businesses | `/ai-search-local-businesses` |
-| Website best practices for Google | `/google-website-best-practices` |
-| GBP content management | `/google-business-profile-content` |
-| Inbox Pro | `/inbox` |
+| Google Business Profile | `/guides#google-business-profile` |
+| AI Search | `/guides#ai-search` |
+| Websites | `/guides#websites` |
+| Facebook | `/guides#facebook` |
+| Instagram | `/guides#instagram` |
+| Products | `/guides#products` |
 
-Guide links point at the canonical URL of each article, never at its `.html` static twin. Every guide must have a row in `docs/guide-canonical-registry.md` before it is added here. On a static guide page, mark that page's own link with `aria-current="page"`. In React, the same guide entry must exist even though the router page uses the shared component.
+The column links to the topic sections of the `/guides` hub, which lists each article once at its canonical URL. Do not link individual guides from the footer, and do not link a guide at its `.html` static twin. Every guide must have a row in `docs/guide-canonical-registry.md` before it appears on the hub. The hub section ids above are the link contract: renaming a section requires updating this table, `src/components/layout/Footer.tsx` and the static guide footers together.
 
 ## Bottom bar
 

@@ -7,68 +7,144 @@ import { GlassCTA } from "@/components/marketing/glass/GlassCTA";
 /**
  * Guides hub — the discovery layer for CityWide's guides.
  *
- * It links to each article at its one canonical URL and never carries a guide
- * body. Canonical URLs and their crawlable static twins are recorded in
+ * Sections are the footer's link targets (`/guides#google-business-profile` and
+ * so on). Each card links to an article's one canonical URL and never carries a
+ * guide body. Canonical URLs and their crawlable static twins are recorded in
  * docs/guide-canonical-registry.md; add a row there before publishing a guide.
  */
-const guides = [
+type GuideItem = {
+  title: string;
+  href: string;
+  kicker: string;
+  description: string;
+  updated?: string;
+};
+
+type GuideSection = {
+  id: string;
+  title: string;
+  items: GuideItem[];
+};
+
+const sections: GuideSection[] = [
   {
-    title: "Google Business Profile–synced websites",
-    href: "/google-business-profile-website-sync",
-    kicker: "Guide · Synced websites",
-    description:
-      "How a website is built from your Google Business Profile, and what changes when the profile changes.",
-    updated: "Updated 21 November 2026",
+    id: "google-business-profile",
+    title: "Google Business Profile",
+    items: [
+      {
+        title: "Google Business Profile–synced websites",
+        href: "/google-business-profile-website-sync",
+        kicker: "Guide · Synced websites",
+        description:
+          "How a website is built from your Google Business Profile, and what changes when the profile changes.",
+        updated: "Updated 21 November 2026",
+      },
+      {
+        title: "Your Google Business Profile as the source of truth",
+        href: "/gbp-source-of-truth",
+        kicker: "Guide · Profile management",
+        description:
+          "Why the profile should be the master record for your website, social channels and directories.",
+        updated: "Updated 21 November 2026",
+      },
+      {
+        title: "Google Business Profile as your most important local listing",
+        href: "/gbp-local-listing",
+        kicker: "Guide · Local search",
+        description:
+          "Why Google Business Profile drives Search, Maps and the Local Pack more than any other listing.",
+        updated: "Updated 21 November 2026",
+      },
+      {
+        title: "Do Google Posts and social media actually help SEO?",
+        href: "/google-posts-and-local-seo",
+        kicker: "Guide · Local SEO",
+        description:
+          "What Google posting, social syndication and website content each contribute to local visibility.",
+        updated: "Updated 25 November 2026",
+      },
+      {
+        title: "What CityWide manages on your Google Business Profile",
+        href: "/google-business-profile-content",
+        kicker: "Guide · Profile content",
+        description:
+          "The profile content CityWide works with — location details, photos, reviews, posts, menus and services — and the limits Google sets.",
+        updated: "Updated 1 December 2026",
+      },
+    ],
   },
   {
-    title: "Your Google Business Profile as the source of truth",
-    href: "/gbp-source-of-truth",
-    kicker: "Guide · Profile management",
-    description:
-      "Why the profile should be the master record for your website, social channels and directories.",
-    updated: "Updated 21 November 2026",
+    id: "ai-search",
+    title: "AI Search",
+    items: [
+      {
+        title: "AI search for local businesses",
+        href: "/ai-search-local-businesses",
+        kicker: "Guide · AI search",
+        description:
+          "How AI answer tools find local businesses, and what accurate profile data changes for them.",
+        updated: "Updated 26 November 2026",
+      },
+    ],
   },
   {
-    title: "Google Business Profile as your most important local listing",
-    href: "/gbp-local-listing",
-    kicker: "Guide · Local search",
-    description:
-      "Why Google Business Profile drives Search, Maps and the Local Pack more than any other listing.",
-    updated: "Updated 21 November 2026",
+    id: "websites",
+    title: "Websites",
+    items: [
+      {
+        title: "Website best practices for Google: a local business guide",
+        href: "/google-website-best-practices",
+        kicker: "Guide · Websites",
+        description:
+          "The pages, titles and technical basics Google's own guidance asks a local site to get right.",
+        updated: "Updated 26 November 2026",
+      },
+    ],
   },
   {
-    title: "Do Google Posts and social media actually help SEO?",
-    href: "/google-posts-and-local-seo",
-    kicker: "Guide · Local SEO",
-    description:
-      "What Google posting, social syndication and website content each contribute to local visibility.",
-    updated: "Updated 25 November 2026",
+    id: "facebook",
+    title: "Facebook",
+    items: [],
   },
   {
-    title: "AI search for local businesses",
-    href: "/ai-search-local-businesses",
-    kicker: "Guide · AI search",
-    description:
-      "How AI answer tools find local businesses, and what accurate profile data changes for them.",
-    updated: "Updated 26 November 2026",
+    id: "instagram",
+    title: "Instagram",
+    items: [],
   },
   {
-    title: "Website best practices for Google: a local business guide",
-    href: "/google-website-best-practices",
-    kicker: "Guide · Websites",
-    description:
-      "The pages, titles and technical basics Google's own guidance asks a local site to get right.",
-    updated: "Updated 26 November 2026",
-  },
-  {
-    title: "What CityWide manages on your Google Business Profile",
-    href: "/google-business-profile-content",
-    kicker: "Guide · Profile content",
-    description:
-      "The profile content CityWide works with — location details, photos, reviews, posts, menus and services — and the limits Google sets.",
-    updated: "Updated 1 December 2026",
+    id: "products",
+    title: "Products",
+    items: [
+      {
+        title: "Inbox Pro",
+        href: "/inbox",
+        kicker: "Product · Inbox",
+        description:
+          "How the dashboard Inbox brings customer conversations together, and the planned standalone app.",
+      },
+    ],
   },
 ];
+
+const guideCount = sections.reduce((total, section) => total + section.items.length, 0);
+
+function GuideCard({ guide }: { guide: GuideItem }) {
+  return (
+    <Link to={guide.href} className="gp-panel gp-panel--hover group flex h-full flex-col p-7 md:p-8">
+      <div className="flex items-start justify-between gap-4">
+        <span className="gp-kicker">{guide.kicker}</span>
+        <ArrowUpRight
+          aria-hidden="true"
+          strokeWidth={1.5}
+          className="h-4 w-4 shrink-0 text-[var(--gp-ink-55)] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--gp-ink)]"
+        />
+      </div>
+      <h3 className="mt-6 text-xl font-light leading-snug text-[var(--gp-ink)] md:text-2xl">{guide.title}</h3>
+      <p className="gp-body mt-3 text-sm">{guide.description}</p>
+      {guide.updated ? <p className="gp-kicker mt-6">{guide.updated}</p> : null}
+    </Link>
+  );
+}
 
 export default function Guides() {
   return (
@@ -76,37 +152,48 @@ export default function Guides() {
       <GlassHero
         kicker="CityWide Digital · Guides"
         title="Guides to what Google actually reads"
-        lede="Long-form answers on Google Business Profile management, local search and AI search — for owners who would rather understand the mechanism than chase a trick."
+        lede="Long-form answers on Google Business Profile management, local search, AI search and the tools that run alongside them — grouped by topic, one article per address."
       >
-        <span className="gp-kicker">{guides.length} guides · One address per guide</span>
+        <span className="gp-kicker">{guideCount} guides · One address per guide</span>
       </GlassHero>
 
       <section className="gp-section">
-        <div className="gp-shell">
-          <ul className="grid gap-5 md:grid-cols-2">
-            {guides.map((guide) => (
-              <li key={guide.href}>
-                <Link
-                  to={guide.href}
-                  className="gp-panel gp-panel--hover group flex h-full flex-col p-7 md:p-8"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="gp-kicker">{guide.kicker}</span>
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      strokeWidth={1.5}
-                      className="h-4 w-4 shrink-0 text-[var(--gp-ink-55)] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--gp-ink)]"
-                    />
-                  </div>
-                  <h2 className="mt-6 text-xl font-light leading-snug text-[var(--gp-ink)] md:text-2xl">
-                    {guide.title}
+        <div className="gp-shell space-y-12 md:space-y-16">
+          {sections.map((section) => {
+            const headingId = `${section.id}-heading`;
+            const count = section.items.length;
+            return (
+              <section
+                key={section.id}
+                id={section.id}
+                aria-labelledby={headingId}
+                className="scroll-mt-24"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-b border-white/10 pb-4">
+                  <h2 id={headingId} className="gp-display text-[clamp(1.5rem,3vw,2.1rem)]">
+                    {section.title}
                   </h2>
-                  <p className="gp-body mt-3 text-sm">{guide.description}</p>
-                  <p className="gp-kicker mt-6">{guide.updated}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  <span className="gp-kicker">
+                    {count === 0 ? "No guides yet" : `${count} ${count === 1 ? "guide" : "guides"}`}
+                  </span>
+                </div>
+
+                {count > 0 ? (
+                  <ul className="mt-6 grid gap-5 md:grid-cols-2">
+                    {section.items.map((guide) => (
+                      <li key={guide.href}>
+                        <GuideCard guide={guide} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-5 max-w-xl text-sm text-[var(--gp-ink-55)]">
+                    No guides in this section yet. New guides are added here when they publish.
+                  </p>
+                )}
+              </section>
+            );
+          })}
         </div>
       </section>
 

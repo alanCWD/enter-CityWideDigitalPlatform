@@ -52,7 +52,7 @@ const PUBLIC_META: Record<string, PageMeta> = {
   "/guides": {
     title: "Guides — Google Business Profile, Local SEO & AI Search | CityWide Digital",
     description:
-      "CityWide Digital's guides to Google Business Profile management, local search and AI search — one article per topic, each at a single address.",
+      "CityWide Digital's guides grouped by topic: Google Business Profile, AI search, websites, Facebook, Instagram and CityWide products — each article at a single address.",
   },
   "/google-business-profile-website-sync": {
     title: "Google Business Profile–Synced Websites | CityWide Digital",
