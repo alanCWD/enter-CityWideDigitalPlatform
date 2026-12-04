@@ -58,6 +58,18 @@ surfaces cannot publish the same article at two primary addresses.
   `sitemap.xml` lists only the homepage. Those are Creator Campaigns deployment
   items, not links the main site can fix; recheck them before treating the
   article's head tags as canonical.
+- Verified 4 December 2026 against the live site and the Creator Campaigns
+  handoff (Appendix B): every apex, `http` and `.html` URL resolves in one hop
+  to `https://www.citywidedigital.ca` or its clean extensionless path. The seven
+  static guides are also served on `dashboard.citywidedigital.ca`; those copies
+  declare the matching `www` URL as canonical, so the duplicate is mitigated but
+  still served. A host-level 301 from the dashboard copies to `www` is an
+  edge/CDN change, not an application change, and remains open. `/guides` and
+  the SPA marketing routes carry their title, description and canonical at
+  runtime; the initial HTML is the shared app shell until the site is
+  prerendered, which is a separate framework change. The decision on 4 December
+  2026 was to leave both host- and prerender-level gaps as recorded rather than
+  add a JavaScript-only workaround.
 
 ## Verification
 
