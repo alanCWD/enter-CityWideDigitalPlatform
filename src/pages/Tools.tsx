@@ -109,7 +109,7 @@ export default function Tools() {
                     Run a free check
                     <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
                   </a>
-                  <span className="gp-kicker">Opens in a new tab · No account</span>
+                  <span className="gp-kicker">No account required</span>
                 </div>
               </div>
 
