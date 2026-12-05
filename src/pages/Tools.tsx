@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Globe, LockKeyhole, ScanSearch } from "lucide-react";
+import { ArrowUpRight, Check, Globe, LockKeyhole, ScanSearch, Search, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import Layout from "@/components/layout/Layout";
 import { GlassHero } from "@/components/marketing/glass/GlassHero";
@@ -7,37 +7,148 @@ import { GlassCTA } from "@/components/marketing/glass/GlassCTA";
 /**
  * Free tools hub — lists the free, read-only tools CityWide Digital builds for
  * small businesses. Each tool keeps its own hostname and canonical URL; this
- * page describes the tool and links out rather than embedding it.
+ * page describes the tools and links out rather than embedding them.
  */
-const TOOL_URL = "https://domain-dns-health-checker.citywidedigital.ca/";
+type Tool = {
+  number: string;
+  category: string;
+  title: string;
+  tagline: string;
+  description: string;
+  facts: string[];
+  href: string;
+  panelTitle: string;
+  areas: { label: string; detail: string }[];
+  icon: LucideIcon;
+};
 
-const TOOL_FACTS = ["19 checks", "2 resolvers compared", "No account", "Read-only"];
-
-const CHECK_AREAS = [
-  { label: "Delegation", detail: "Nameservers and SOA" },
-  { label: "Web address", detail: "Apex, IPv6 and www" },
-  { label: "Mail routing", detail: "MX and the receiving inbox" },
-  { label: "Sender authentication", detail: "SPF and DMARC policy" },
-  { label: "Issuance guard", detail: "CAA records" },
-  { label: "DNSSEC", detail: "Signed and validated" },
-  { label: "Record TTLs", detail: "Caching and migrations" },
-  { label: "Resolver agreement", detail: "Google and Cloudflare compared" },
+const TOOLS: Tool[] = [
+  {
+    number: "01",
+    category: "Domain health",
+    title: "Domain DNS Health Checker",
+    tagline: "See what your domain is really telling the internet.",
+    description:
+      "One free check of the records behind your website and email — delegation, delivery, sender authentication, certificate authority and DNSSEC — with the evidence and the fix, in plain language.",
+    facts: ["19 checks", "2 resolvers compared", "No account", "Read-only"],
+    href: "https://domain-dns-health-checker.citywidedigital.ca/",
+    panelTitle: "What it reads",
+    areas: [
+      { label: "Delegation", detail: "Nameservers and SOA" },
+      { label: "Web address", detail: "Apex, IPv6 and www" },
+      { label: "Mail routing", detail: "MX and the receiving inbox" },
+      { label: "Sender authentication", detail: "SPF and DMARC policy" },
+      { label: "Issuance guard", detail: "CAA records" },
+      { label: "DNSSEC", detail: "Signed and validated" },
+      { label: "Record TTLs", detail: "Caching and migrations" },
+      { label: "Resolver agreement", detail: "Google and Cloudflare compared" },
+    ],
+    icon: ScanSearch,
+  },
+  {
+    number: "02",
+    category: "SEO health",
+    title: "SEO Health Check",
+    tagline: "See what Google sees before your customers do.",
+    description:
+      "A free, read-only SEO check of your homepage — what search engines can read, what is blocking them, and the three changes worth making first. Every point shows the evidence.",
+    facts: ["About 30 checks", "Coverage shown", "No account", "Read-only"],
+    href: "https://seo-health.citywidedigital.ca/",
+    panelTitle: "What it checks",
+    areas: [
+      { label: "Indexability", detail: "Robots, canonical and sitemap" },
+      { label: "Titles and content", detail: "Title, description and headings" },
+      { label: "Links and images", detail: "Link count, alt text and anchors" },
+      { label: "Structured data", detail: "JSON-LD present and valid" },
+      { label: "Technology and mobile", detail: "Headers, viewport and page weight" },
+      { label: "Performance", detail: "Lighthouse when Google answers" },
+    ],
+    icon: Search,
+  },
 ];
 
 const STEPS = [
   {
-    title: "Enter the domain",
-    body: "A bare name, a URL or the address on a business card. Everything except the domain is stripped before a query is sent.",
+    title: "Enter the domain or page",
+    body: "A domain for the DNS check, or a homepage address for the SEO check. Private and local addresses are refused.",
   },
   {
     title: "The public record is read",
-    body: "Two independent public resolvers answer the queries directly from your browser. No login, no provider connection and no writes.",
+    body: "DNS resolvers answer the record queries; the SEO check reads the public HTML, headers and files. No login, no provider connection and no writes.",
   },
   {
     title: "Get the evidence and the fix",
-    body: "A score with its coverage, the exact records observed, what is wrong, and what to change first — in plain language.",
+    body: "A score with its coverage, exactly what was observed, what is wrong, and what to change first — in plain language.",
   },
 ];
+
+function ToolCard({ tool }: { tool: Tool }) {
+  const Icon = tool.icon;
+
+  return (
+    <article className="gp-panel gp-panel--hover mt-6 overflow-hidden">
+      <div className="grid gap-10 p-7 md:p-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+        <div>
+          <div className="flex items-center gap-4">
+            <span className="gp-icon-tile flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.07]">
+              <Icon aria-hidden="true" strokeWidth={1.5} className="h-5 w-5 text-[var(--gp-ice)]" />
+            </span>
+            <span className="gp-kicker">
+              Tool {tool.number} / {tool.category}
+            </span>
+          </div>
+
+          <h3 className="gp-display mt-7 text-[clamp(1.7rem,3.2vw,2.5rem)]">{tool.title}</h3>
+          <p className="mt-3 text-base font-light text-[var(--gp-ink)]">{tool.tagline}</p>
+          <p className="gp-body mt-4 text-[15px]">{tool.description}</p>
+
+          <ul className="mt-7 grid grid-cols-2 gap-3">
+            {tool.facts.map((fact) => (
+              <li
+                key={fact}
+                className="flex items-center gap-2 text-sm font-light text-[var(--gp-ink-72)]"
+              >
+                <Check
+                  aria-hidden="true"
+                  strokeWidth={2}
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--gp-ice)]"
+                />
+                {fact}
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-9 flex flex-wrap items-center gap-4">
+            <a href={tool.href} target="_blank" rel="noopener noreferrer" className="gp-btn">
+              Run a free check
+              <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </a>
+            <span className="gp-kicker">No account required</span>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
+          <p className="gp-kicker">{tool.panelTitle}</p>
+          <ul className="mt-5 flex flex-col gap-3.5">
+            {tool.areas.map((area) => (
+              <li key={area.label} className="flex items-start gap-3">
+                <Globe
+                  aria-hidden="true"
+                  strokeWidth={1.5}
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gp-ink-38)]"
+                />
+                <span className="text-sm font-light leading-snug text-[var(--gp-ink)]">
+                  {area.label}
+                  <span className="block text-xs text-[var(--gp-ink-55)]">{area.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export default function Tools() {
   return (
@@ -54,85 +165,14 @@ export default function Tools() {
             <h2 id="free-tools-heading" className="gp-display text-[clamp(1.5rem,3vw,2.1rem)]">
               Free tools
             </h2>
-            <span className="gp-kicker">01 tool · Free to use</span>
+            <span className="gp-kicker">
+              {String(TOOLS.length).padStart(2, "0")} tools · Free to use
+            </span>
           </div>
 
-          <article className="gp-panel gp-panel--hover mt-6 overflow-hidden">
-            <div className="grid gap-10 p-7 md:p-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
-              <div>
-                <div className="flex items-center gap-4">
-                  <span className="gp-icon-tile flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.07]">
-                    <ScanSearch
-                      aria-hidden="true"
-                      strokeWidth={1.5}
-                      className="h-5 w-5 text-[var(--gp-ice)]"
-                    />
-                  </span>
-                  <span className="gp-kicker">Tool 01 / Domain health</span>
-                </div>
-
-                <h3 className="gp-display mt-7 text-[clamp(1.7rem,3.2vw,2.5rem)]">
-                  Domain DNS Health Checker
-                </h3>
-                <p className="mt-3 text-base font-light text-[var(--gp-ink)]">
-                  See what your domain is really telling the internet.
-                </p>
-                <p className="gp-body mt-4 text-[15px]">
-                  One free check of the records behind your website and email — delegation, delivery,
-                  sender authentication, certificate authority and DNSSEC — with the evidence and the
-                  fix, in plain language.
-                </p>
-
-                <ul className="mt-7 grid grid-cols-2 gap-3">
-                  {TOOL_FACTS.map((fact) => (
-                    <li
-                      key={fact}
-                      className="flex items-center gap-2 text-sm font-light text-[var(--gp-ink-72)]"
-                    >
-                      <Check
-                        aria-hidden="true"
-                        strokeWidth={2}
-                        className="h-3.5 w-3.5 shrink-0 text-[var(--gp-ice)]"
-                      />
-                      {fact}
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="mt-9 flex flex-wrap items-center gap-4">
-                  <a
-                    href={TOOL_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="gp-btn"
-                  >
-                    Run a free check
-                    <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
-                  </a>
-                  <span className="gp-kicker">No account required</span>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
-                <p className="gp-kicker">What it reads</p>
-                <ul className="mt-5 flex flex-col gap-3.5">
-                  {CHECK_AREAS.map((area) => (
-                    <li key={area.label} className="flex items-start gap-3">
-                      <Globe
-                        aria-hidden="true"
-                        strokeWidth={1.5}
-                        className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gp-ink-38)]"
-                      />
-                      <span className="text-sm font-light leading-snug text-[var(--gp-ink)]">
-                        {area.label}
-                        <span className="block text-xs text-[var(--gp-ink-55)]">{area.detail}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </article>
+          {TOOLS.map((tool) => (
+            <ToolCard key={tool.href} tool={tool} />
+          ))}
         </div>
       </section>
 
@@ -168,13 +208,12 @@ export default function Tools() {
               className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gp-ink-38)]"
             />
             <p className="gp-body text-sm">
-              Nothing is changed. The check is an assessment — fixes happen in your own registrar, DNS
-              host or mail provider.{" "}
+              Nothing is changed. These are assessments — fixes happen in your own accounts.{" "}
               <Link
                 to="/contact"
                 className="text-[var(--gp-ice)] underline underline-offset-4 transition-colors hover:text-[var(--gp-ink)]"
               >
-                Talk to CityWide about what it finds
+                Talk to CityWide about what they find
               </Link>
               .
             </p>
