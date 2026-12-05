@@ -1,5 +1,3 @@
-"use client";
-
 import type { ReactNode } from "react";
 import PublicNavbar from "./PublicNavbar";
 import PublicFooter from "./PublicFooter";
