@@ -24,7 +24,7 @@ const smooth = (t: number) => {
 
 const DESKTOP_VIDEO = "/capsule/transit-v3.mp4";
 const MOBILE_VIDEO = "/capsule/transit-mobile-v3.mp4";
-const HATCH_STILL = "/capsule/hatch-v3-1280.webp";
+const HATCH_STILL = "/capsule/hatch-v3-960.webp";
 const END_STILL = "/capsule/space-v3.webp";
 
 export function CapsuleHero() {
@@ -407,14 +407,12 @@ export function CapsuleHero() {
           <img
             className="cap-still cap-hatch"
             src={HATCH_STILL}
-            srcSet="/capsule/hatch-v3-960.webp 960w, /capsule/hatch-v3-1280.webp 1280w"
-            sizes="100vw"
             alt=""
-            width={1920}
-            height={1080}
+            width={960}
+            height={540}
             loading="eager"
             fetchPriority="high"
-            decoding="async"
+            decoding="sync"
           />
           {endReady && (
             <img
