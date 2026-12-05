@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 
 export function CapsuleCTA() {
   return (
@@ -27,7 +27,7 @@ export function CapsuleCTA() {
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-3">
-            <Link to="/pricing#start-trial" className="cap-btn">
+            <Link href="/pricing#start-trial" className="cap-btn">
               Start free trial
             </Link>
             <a

@@ -1,5 +1,7 @@
+"use client";
+
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { GoogleMark } from "@/components/branding/GoogleMark";
 import { EarthData } from "./EarthData";
@@ -412,7 +414,7 @@ export function CapsuleHero() {
               channels and every major directory — automatically.
             </p>
             <div className="cap-actions">
-              <Link to="/pricing#start-trial" className="cap-btn">
+              <Link href="/pricing#start-trial" className="cap-btn">
                 Start the trial
               </Link>
               <button type="button" onClick={() => runRef.current()} className="cap-btn-ghost">

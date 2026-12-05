@@ -1,5 +1,7 @@
+"use client";
+
 import { FormEvent, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import {
   AlertCircle,
   ArrowRight,
@@ -18,7 +20,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 const OWNER_EMAIL = "alan@citywidedigital.ca";
@@ -189,6 +190,9 @@ export function TrialIntake({
 
     setSubmitting(true);
     try {
+      const { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } = await import(
+        "@/integrations/supabase/client"
+      );
       const res = await fetch(`${SUPABASE_URL}/functions/v1/trial-intake`, {
         method: "POST",
         headers: {
@@ -648,9 +652,9 @@ export function TrialIntake({
                     />
                     <Label htmlFor="termsConsent" className="text-[13px] leading-relaxed font-normal text-foreground/85 cursor-pointer">
                       I agree to the{" "}
-                      <Link to="/terms" className="text-primary hover:underline">Terms of Service</Link>{" "}
+                      <Link href="/terms" className="text-primary hover:underline">Terms of Service</Link>{" "}
                       and{" "}
-                      <Link to="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
+                      <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
                     </Label>
                   </div>
                   {errors.termsConsent && (

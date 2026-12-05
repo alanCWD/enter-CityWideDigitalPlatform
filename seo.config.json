@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "site": {
+    "name": "CityWide Digital",
+    "default_title": "CityWide Digital — Managed Digital Presence for Local Businesses",
+    "title_template": "%s",
+    "description": "CityWide Digital connects your Google Business Profile to a live website, all your social channels, and every major directory — automatically.",
+    "default_social_image": "https://grazia-prod.oss-ap-southeast-1.aliyuncs.com/resources/uid_100027458/citywide-og-v4_010a8a83.png",
+    "default_social_image_size": { "width": 1200, "height": 630 },
+    "logo": "/favicon.ico",
+    "same_as": [
+      "https://www.facebook.com/citywidedigital",
+      "https://www.instagram.com/citywidedigital/",
+      "https://www.linkedin.com/company/citywidedigital/",
+      "https://x.com/citywidedigita1"
+    ],
+    "twitter_handle": "@CityWideDigital",
+    "origin": "https://www.citywidedigital.ca"
+  },
+  "indexing": "index",
+  "ai": {
+    "search": true,
+    "ai_input": true,
+    "ai_train": true,
+    "llms_txt": true
+  },
+  "route_overrides": {}
+}

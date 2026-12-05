@@ -1,112 +1,82 @@
 # Code Guideline
 
-## Project Structure Overview
+The published site has two surfaces sharing one design system:
+
+- **Public marketing pages** use the Next.js static export in `src/app/`. They are prerendered at build time and carry their own title, description and canonical URL in the HTML.
+- **The signed-in app** is the existing Vite/React Router build in `src/private/`. It is client-rendered, noindex, and served under `/app` and at its original private paths by a host rewrite (see `docs/private-app-routing.md`).
+
+## Project structure
 
 ```
 project-root/
-  ├── public/                # Static assets (favicon, robots.txt, etc.)
-  ├── src/
-  │   ├── components/        # All reusable UI components
-  │   │   └── ui/            # Prebuilt and custom UI components, grouped by function
-  │   ├── hooks/             # Custom React hooks
-  │   ├── lib/               # Utility functions and libraries
-  │   ├── pages/             # Application pages (each page in its own subdirectory)
-  │   ├── App.tsx            # Main app component, sets up route providers
-  │   ├── router.tsx         # Router config, sets up routing
-  │   ├── main.tsx           # Entry point for the React app
-  │   └── index.css          # Global styles
-  ├── package.json           # Project metadata and scripts
-  ├── tailwind.config.ts     # Tailwind CSS configuration
-  └── ...                    # Other config and lock files
+  ├── src/app/                 # Next public routes, layout, 404, robots, sitemap
+  ├── src/seo/                 # Public route registry, metadata and SEO helpers
+  ├── src/i18n/                # Single-language dictionary loading
+  ├── src/components/layout/   # PublicNavbar/PublicFooter (Next) + Navbar/Footer (app)
+  ├── src/components/marketing/# Public page sections, shared by public pages
+  ├── src/private/             # Vite entry, private router and page components
+  ├── src/components/          # Shared UI, dashboard, portal, CRM components
+  ├── src/integrations/supabase/ # Generated client and types; never edit
+  ├── src/main.tsx             # Protected legacy entry; inactive, do not edit
+  ├── enter/                   # Platform build tooling; do not hand-edit
+  ├── public/locales/en-CA.json# Public SEO titles, descriptions and UI copy
+  ├── public/app/              # Generated private app build; do not edit
+  ├── private.html             # Private app Vite entry
+  ├── vite.private.config.ts   # Private app build (base /app/, noindex shell)
+  └── next.config.ts           # withEnter wrapper; keep it the default export
 ```
 
-## Directory Responsibilities
+## Adding a public page
 
-- **public/**: Static files served directly. Place images, icons, and robots.txt here.
-- **src/components/**: All UI components.  
-  - **ui/**: Contains atomic and composite UI components.  
-  - *Group related components into subdirectories if they share a domain or feature (e.g., `form/`, `charts/`).*
-- **src/hooks/**: Custom React hooks. Each file should export a single hook focused on one responsibility.
-- **src/lib/**: Utility functions and libraries that are not React components or hooks.
-- **src/pages/**: All route-level pages.  
-  - *Each page should have its own subdirectory if it contains more than a single file or has related logic/components.*
-- **src/App.tsx**: Sets up global providers.
-- **src/router.tsx**: Sets up routing.
-- **src/main.tsx**: Application entry point.
+1. Register the route in `src/seo/routes.ts` with a stable `id`, `name` and `path`. Use `indexing: "noindex"` for public-but-unlisted pages.
+2. Add real `seo.<id>.title` and `seo.<id>.description` entries to `public/locales/en-CA.json` for every language.
+3. Create `src/app/<path>/page.tsx`:
 
-**Important:**
-Whenever a new module (such as a component, hook, or utility) or a new page is added or removed, this document **must be updated immediately** to reflect the changes. Keeping this documentation up to date ensures that all collaborators have a clear understanding of the current project structure and its intended organization.
-
-## How to Add New Code
-
-### 1. Adding a New Page
-
-- **Create a subdirectory under `src/pages/` for each new page.**
-  - Example: For a "Dashboard" page, create `src/pages/dashboard/`.
-- **Place the main page component as `index.tsx` inside the subdirectory.**
-- **Add any page-specific components or logic in the same subdirectory.**
-- **Register the new route in `src/router.tsx and generate a semantic name.**
-  - Example:
-    ```tsx
-    import Dashboard from "./pages/dashboard";
-    // ...
-    {
-      path: "/dashboard",
-      name: 'dashboard',
-      element: <Dashboard />
-    }
-    ```
-
-### 2. Adding a New Component
-
-- **If you are adding a group of related components, create a subdirectory (e.g., `form/`, `charts/`).**
-- **If the component is only used by a specific page, place it in that page's subdirectory under `src/pages/`.**
-- **Each component should be focused on a single responsibility.**
-- **Small files (< 100 lines) are encouraged for a single component.**
-
-### 3. Adding a New Hook
-
-- **Create a new file in `src/hooks/` named after the hook (e.g., `use-feature.ts`).**
-- **Each file should export only one hook.**
-- **Hooks should be as small and focused as possible.**
-
-### 4. Adding Utilities
-
-- **Add utility functions to `src/lib/`.**
-- **Group related utilities in the same file or subdirectory if needed.**
-
-## Coding Best Practices
-
-- **One module, one responsibility:**  
-  Each file (component, hook, utility) should do one thing only.
-- **High cohesion, low coupling:**  
-  Keep related logic together and avoid unnecessary dependencies between modules.
-- **Naming conventions:**  
-  - Use `PascalCase` for components and page directories.
-  - Use `camelCase` for hooks and utility functions.
-  - Name page subdirectories and files after their route or feature.
-- **Component structure:**  
-  - Keep components small and focused.
-  - Extract subcomponents if a component grows too large.
-- **Page structure:**  
-  - Place all logic, hooks, and components specific to a page in its subdirectory.
-  - Only share code via `components/`, `hooks/`, or `lib/` if it is truly reusable.
-- **Documentation:**  
-  - Add comments for complex logic.
-  - Document the purpose of each module at the top of the file if not obvious.
-
-## Example: Adding a New "Profile" Page
-
-1. **Create a directory:**  
-   `src/pages/profile/`
-2. **Add the main page component:**  
-   `src/pages/profile/index.tsx`
-3. **Add page-specific components:**  
-   `src/pages/profile/ProfileHeader.tsx`, `src/pages/profile/ProfileDetails.tsx`
-4. **Register the route in `App.tsx`:**
    ```tsx
-   import Profile from "./pages/profile";
-   // ...
-   <Route path="/profile" element={<Profile />} />
+   import { Suspense } from "react";
+   import Page from "@/private/pages/YourPage";
+   import { publicMetadata } from "@/lib/public-metadata";
+
+   export const generateMetadata = () => publicMetadata("your-id", "src/app/your-path/page.tsx");
+
+   export default function RoutePage() {
+     return (
+       <Suspense fallback={null}>
+         <Page />
+       </Suspense>
+     );
+   }
    ```
-5. **If you need a reusable button, add it to `src/components/ui/button.tsx`.**
+
+4. The page component should render `<PublicLayout variant="glass">` (or `capsule`) and use `next/link`. Add `"use client"` only when it uses state, effects or browser APIs. Keep the visible text in the server-rendered output.
+5. The sitemap, canonical, Open Graph, Twitter and robots tags come from `buildPageMetadata`; do not hand-write head tags in the page.
+6. `src/pages/` is reserved by Next and must not be recreated. The Vite app's pages live in `src/private/pages/`.
+
+## Adding a signed-in app page
+
+1. Put the page in `src/private/pages/` (grouped by domain when it has several files).
+2. Register it in `src/private/router.tsx`. Private pages keep `noindex`; never add them to `src/seo/routes.ts` or the sitemap.
+3. The app is built by `pnpm build:app`; it is not prerendered. Browser storage, Supabase and React Router hooks are expected there.
+4. If a new private path prefix is added, add the matching host rewrite in `docs/private-app-routing.md` and in Cloudflare.
+
+## Components and styling
+
+- Shared design tokens live in `src/index.css`, `src/styles/capsule-theme.css` and `src/styles/glass-theme.css`.
+- Public global CSS is imported once in `src/app/layout.tsx`; do not import global CSS from page components.
+- Fonts are self-hosted (`@fontsource/inter`, `@fontsource/ibm-plex-mono`); do not add Google Fonts stylesheets.
+- Keep the shadcn UI components in `src/components/ui/`; they are shared by both surfaces.
+- Use `lucide-react` for icons.
+
+## Build and checks
+
+- `pnpm dev` builds the private app, then starts Next.
+- `pnpm build` builds the private app, statically exports the public site, runs the SEO checks and writes `dist/`.
+- `pnpm typecheck` checks the public Next surface. `pnpm lint` covers both surfaces.
+- `pnpm seo:verify --strict` must have no blocker or error before publishing.
+- HSTS and Content-Security-Policy are host/CDN response headers; they are not set by application code.
+
+## Protected files
+
+- `src/main.tsx` is platform-managed and inactive after the migration. Do not edit, delete or rename it.
+- `src/integrations/supabase/client.ts` and `types.ts` are generated. Do not edit them.
+- `enter/` is platform tooling. Do not hand-edit it.

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "fallbackLng": "en-CA",
+  "defaultLocaleAtRoot": true,
+  "languages": [
+    {
+      "code": "en-CA",
+      "label": "English (Canada)",
+      "detect": ["en-CA", "en"],
+      "dir": "ltr"
+    }
+  ]
+}

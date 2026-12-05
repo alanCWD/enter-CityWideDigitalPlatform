@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 
 const tiers = [
   {
@@ -120,7 +120,7 @@ export function CapsulePricing() {
                   )}
 
                   <Link
-                    to={`/pricing?plan=${tier.planKey}#start-trial`}
+                    href={`/pricing?plan=${tier.planKey}#start-trial`}
                     className={`mt-8 ${tier.featured ? "cap-btn w-full" : "cap-btn-ghost w-full"}`}
                   >
                     Start free trial
@@ -130,7 +130,7 @@ export function CapsulePricing() {
             </div>
 
             <div className="mt-8">
-              <Link to="/pricing" className="cap-link cap-mono text-[0.625rem]">
+              <Link href="/pricing" className="cap-link cap-mono text-[0.625rem]">
                 See full feature comparison →
               </Link>
             </div>

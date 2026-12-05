@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useRef } from "react";
 
 /**
@@ -67,14 +69,14 @@ const pointInRing = (lon: number, lat: number, ring: number[][]) => {
 
 interface GeoLike {
   type?: string;
-  coordinates?: number[][][][];
+  coordinates?: number[][][] | number[][][][];
   geometry?: GeoLike | null;
   features?: { geometry: GeoLike | null }[];
 }
 
 function collect(node: GeoLike | null | undefined, out: number[][][][]) {
   if (!node) return;
-  if (node.type === "Polygon" && node.coordinates) out.push(node.coordinates as number[][][][]);
+  if (node.type === "Polygon" && node.coordinates) out.push(node.coordinates as number[][][]);
   else if (node.type === "MultiPolygon" && node.coordinates) out.push(...(node.coordinates as number[][][][]));
   else if (node.type === "Feature") collect(node.geometry, out);
   else if (node.type === "FeatureCollection") for (const f of node.features ?? []) collect(f.geometry, out);

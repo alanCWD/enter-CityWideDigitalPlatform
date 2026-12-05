@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 
 interface GlassCTAProps {
   kicker?: string;
@@ -32,7 +32,7 @@ export function GlassCTA({
             <p className="gp-lede mt-5 max-w-xl">{lede}</p>
 
             <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Link to="/pricing#start-trial" className="gp-btn">
+              <Link href="/pricing#start-trial" className="gp-btn">
                 Start free trial
               </Link>
               <a

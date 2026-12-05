@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { Globe, Share2, MapPin, Video, Settings, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -111,7 +111,7 @@ export default function ProductCards() {
               </p>
 
               <Link
-                to={product.href}
+                href={product.href}
                 className={`inline-flex items-center gap-1 text-sm font-semibold transition-colors ${
                   product.featured ? "text-primary hover:text-[#5BB8FF]" : "text-primary hover:text-[#00447A]"
                 }`}
@@ -131,7 +131,7 @@ export default function ProductCards() {
               </p>
             </div>
             <Button variant="on-dark" size="sm" className="mt-6" asChild>
-              <Link to="/pricing">View All Plans <ArrowRight className="w-4 h-4" /></Link>
+              <Link href="/pricing">View All Plans <ArrowRight className="w-4 h-4" /></Link>
             </Button>
           </div>
         </div>

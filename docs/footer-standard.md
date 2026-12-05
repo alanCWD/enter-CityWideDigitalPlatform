@@ -8,13 +8,13 @@ The header carries the primary navigation and conversion actions. The footer car
 
 | Layer | Canonical file |
 | --- | --- |
-| React header | `src/components/layout/Navbar.tsx` |
-| React footer markup and content | `src/components/layout/Footer.tsx` |
+| Public header (prerendered site) | `src/components/layout/PublicNavbar.tsx` |
+| Public footer (prerendered site) | `src/components/layout/PublicFooter.tsx` |
+| Signed-in app header | `src/components/layout/Navbar.tsx` |
+| Signed-in app footer | `src/components/layout/Footer.tsx` |
 | "Ask about CityWide Digital" links and prompt | `src/components/layout/AskAboutCityWide.tsx` |
-| Static guide chrome styles | `public/gbp-guide.css` |
-| Static reference pages | `public/gbp-source-of-truth.html`, `public/gbp-local-listing.html`, `public/google-business-profile-website-sync.html`, `public/google-posts-and-local-seo.html`, `public/ai-search-local-businesses.html`, `public/google-website-best-practices.html`, `public/google-business-profile-content.html` |
 
-If the site header or footer changes, update this document and the static guide pages in the same change. Do not create a variant header or footer unless it is for a genuinely different product surface, and never with a reduced link set.
+If the site header or footer changes, update this document and both the public and signed-in implementations in the same change. Do not create a variant header or footer unless it is for a genuinely different product surface, and never with a reduced link set.
 
 ## Header (top menu)
 
@@ -171,59 +171,11 @@ Rules:
 - Circle/rounded button, 32px, 14px icon, border and muted icon colour, full-strength icon on hover.
 - Static pages may keep **Privacy Policy** and **Terms of Service** links in the bottom bar ahead of the social icons. This is the only intentional difference from the React footer, and it exists so legal pages stay reachable from every static landing page.
 
-## Static HTML implementation
+## Signed-in app
 
-Use the footer block in `public/google-posts-and-local-seo.html` as the copy-ready reference. Key points:
-
-- The footer starts with the hidden SVG sprite (`<svg style="display:none">`) containing all product, contact, social and X symbols. Keep the symbol ids stable: `footer-globe`, `footer-share`, `footer-pin`, `footer-video`, `footer-megaphone`, `footer-activity`, `footer-cap`, `footer-inbox`, `footer-mail`, `footer-phone`, `footer-facebook`, `footer-instagram`, `footer-linkedin`, `footer-x`.
-- Product icons are `<svg class="{colour class}" viewBox="0 0 24 24"><use href="#footer-{name}"/></svg>`.
-- The ask block is `<div class="footer-ask">` with the heading `<p>` and a `<ul>` of icon links.
-- Styles live in `public/gbp-guide.css`. If a static page carries its own inline footer CSS (the GBP-synced websites page does), add the same `.footer-ask` rules there.
-- Guide links use the `.html` twin paths in both the app footer and static pages; Inbox Pro uses `/inbox`.
-- Keep the footer outside `<main>` and keep the existing JSON-LD block below it intact.
-
-Required CSS hooks:
-
-```css
-.footer-product { display: inline-flex; align-items: center; gap: 0.625rem; }
-.footer-product svg { width: 16px; height: 16px; flex-shrink: 0; }
-.footer-product .website { color: var(--product-website-icon); }
-.footer-product .listing { color: var(--product-listing-icon); }
-.footer-product .social-product { color: var(--product-social-icon); }
-.footer-product .health { color: #b5f3cf; }
-.footer-product .coach { color: #e1cbff; }
-.footer-product .inbox-pro { color: #ffd0ad; }
-.footer-product .review { color: #ffc4bc; }
-.footer-product .creator { color: #ffe6a2; }
-
-.footer-ask { margin-top: 1.75rem; }
-.footer-ask ul { display: flex; flex-wrap: wrap; gap: 0.625rem; margin: 0.75rem 0 0; padding: 0; }
-.footer-ask a { width: 2rem; height: 2rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
-.footer-ask img { width: 17px; height: 17px; object-fit: contain; opacity: 0.7; }
-```
-
-## Review checklist
-
-- [ ] Header is fixed, 72px tall, with a 35px logo and blurred translucent background.
-- [ ] Desktop navigation is Services, Pricing, About, Crew, Contact in that order.
-- [ ] Header actions are Book a demo, Start Trial and Sign in, with the site's styles.
-- [ ] Mobile header shows Sign in plus the hamburger, and the drawer contains all links and actions.
-- [ ] The fixed header does not overlap the hero; static heroes keep 7.5rem/10.5rem top padding.
-- [ ] Brand column has logo, description, all three contact rows with icons, and the Ask block.
-- [ ] All five assistant icons are present, link correctly, and open in a new tab.
-- [ ] The assistant icons sit in a horizontal wrapping row, not a vertical stack.
-- [ ] All eight products are present with icons and correct accent colours.
-- [ ] Company column matches the eight-link list; no legal links in it.
-- [ ] Guides column lists all eight entries, with `aria-current="page"` on the current static guide.
-- [ ] Social links use the four CityWide profiles above.
-- [ ] X is labelled X and uses the geometric X mark; no Twitter bird or generic platform URLs.
-- [ ] Privacy Policy and Terms of Service remain reachable from static pages.
-- [ ] Footer appears on every public page, including all `.html` guide twins.
-- [ ] Links and icon assets resolve; HTML has no unclosed tags.
-
-## When the site chrome changes
-
-1. Update `Navbar.tsx` or `Footer.tsx` (and `AskAboutCityWide.tsx` if the prompt or assistants change).
-2. Copy the resulting header and footer structure into all static guide pages.
-3. Update this document and the content tables above.
-4. Check all five static guide pages, not just the one you started from.
+The signed-in app is a client-rendered surface served under `/app` and at its
+existing private path prefixes. It keeps the original `Navbar`/`Footer`
+components and the full link set above. The host rewrite that serves the app
+at `/dashboard`, `/portal` and the other private paths is documented in
+`docs/private-app-routing.md`. The public marketing site is prerendered and
+must keep its own `PublicNavbar`/`PublicFooter` in step with the tables above.
