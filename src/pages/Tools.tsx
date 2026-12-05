@@ -1,13 +1,22 @@
-import { ArrowUpRight, Check, Globe, LockKeyhole, ScanSearch, Search, type LucideIcon } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Globe,
+  LockKeyhole,
+  QrCode,
+  ScanSearch,
+  Search,
+  type LucideIcon,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import Layout from "@/components/layout/Layout";
 import { GlassHero } from "@/components/marketing/glass/GlassHero";
 import { GlassCTA } from "@/components/marketing/glass/GlassCTA";
 
 /**
- * Free tools hub — lists the free, read-only tools CityWide Digital builds for
- * small businesses. Each tool keeps its own hostname and canonical URL; this
- * page describes the tools and links out rather than embedding them.
+ * Free tools hub — lists the free tools CityWide Digital builds for small
+ * businesses. Each tool keeps its own hostname and canonical URL; this page
+ * describes the tools and links out rather than embedding them.
  */
 type Tool = {
   number: string;
@@ -17,6 +26,7 @@ type Tool = {
   description: string;
   facts: string[];
   href: string;
+  action: string;
   panelTitle: string;
   areas: { label: string; detail: string }[];
   icon: LucideIcon;
@@ -32,6 +42,7 @@ const TOOLS: Tool[] = [
       "One free check of the records behind your website and email — delegation, delivery, sender authentication, certificate authority and DNSSEC — with the evidence and the fix, in plain language.",
     facts: ["19 checks", "2 resolvers compared", "No account", "Read-only"],
     href: "https://domain-dns-health-checker.citywidedigital.ca/",
+    action: "Run a free check",
     panelTitle: "What it reads",
     areas: [
       { label: "Delegation", detail: "Nameservers and SOA" },
@@ -54,6 +65,7 @@ const TOOLS: Tool[] = [
       "A free, read-only SEO check of your homepage — what search engines can read, what is blocking them, and the three changes worth making first. Every point shows the evidence.",
     facts: ["About 30 checks", "Coverage shown", "No account", "Read-only"],
     href: "https://seo-health.citywidedigital.ca/",
+    action: "Run a free check",
     panelTitle: "What it checks",
     areas: [
       { label: "Indexability", detail: "Robots, canonical and sitemap" },
@@ -65,20 +77,41 @@ const TOOLS: Tool[] = [
     ],
     icon: Search,
   },
+  {
+    number: "03",
+    category: "Review cards",
+    title: "QR Studio",
+    tagline: "A review card people actually scan.",
+    description:
+      "Your business name, your review link and a QR code that goes straight there. Design the counter card or the wall screen, then take a print-ready file — no account, and nothing uploaded.",
+    facts: ["Print-ready PDF", "1920 × 1080 screen", "Nothing uploaded", "No account"],
+    href: "https://qr-studio.citywidedigital.ca/",
+    action: "Design your card",
+    panelTitle: "What it makes",
+    areas: [
+      { label: "Review QR", detail: "Google, Trustpilot or CityWide" },
+      { label: "Counter card", detail: "A5 print PDF at 300 dpi" },
+      { label: "Table tent", detail: "PNG for the table" },
+      { label: "Wall screen", detail: "1920 × 1080 PNG" },
+      { label: "Live preview", detail: "A real, scannable code" },
+      { label: "Accent colours", detail: "Five card styles" },
+    ],
+    icon: QrCode,
+  },
 ];
 
 const STEPS = [
   {
-    title: "Enter the domain or page",
-    body: "A domain for the DNS check, or a homepage address for the SEO check. Private and local addresses are refused.",
+    title: "Start with a domain, a page or a link",
+    body: "The domain for the DNS check, the homepage for the SEO check, or the review link for the card studio. Private and local addresses are refused.",
   },
   {
-    title: "The public record is read",
-    body: "DNS resolvers answer the record queries; the SEO check reads the public HTML, headers and files. No login, no provider connection and no writes.",
+    title: "It runs from public records or in your browser",
+    body: "The checks read public DNS and HTML; the card studio draws the QR and the card in your browser. No login, no provider connection and no writes.",
   },
   {
-    title: "Get the evidence and the fix",
-    body: "A score with its coverage, exactly what was observed, what is wrong, and what to change first — in plain language.",
+    title: "Leave with something usable",
+    body: "A scored report with its evidence and the first fixes, or a print-ready card — in plain language, without an account.",
   },
 ];
 
@@ -120,7 +153,7 @@ function ToolCard({ tool }: { tool: Tool }) {
 
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <a href={tool.href} target="_blank" rel="noopener noreferrer" className="gp-btn">
-              Run a free check
+              {tool.action}
               <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
             <span className="gp-kicker">No account required</span>
@@ -156,7 +189,7 @@ export default function Tools() {
       <GlassHero
         kicker="CityWide Digital · Free tools"
         title="Free tools for small businesses"
-        lede="Practical, read-only checks CityWide Digital builds to help local businesses see what the internet already says about them. No account, no install, and nothing changed."
+        lede="Free, practical tools CityWide Digital builds for local businesses: checks that show what the internet already says about you, and a studio that turns your review link into a scannable card. No account, no install, and nothing uploaded."
       />
 
       <section className="gp-section" aria-labelledby="free-tools-heading">
@@ -187,7 +220,7 @@ export default function Tools() {
               No account needed.
             </h2>
             <p className="gp-lede mt-5 text-base">
-              Check your site as a technician would, and what it means for the business.
+              Run a check as a technician would, or make a card from your review link.
             </p>
           </div>
 
@@ -208,12 +241,13 @@ export default function Tools() {
               className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gp-ink-38)]"
             />
             <p className="gp-body text-sm">
-              Nothing is changed. These are assessments — fixes happen in your own accounts.{" "}
+              Nothing is changed and nothing is uploaded. The checks only read public records, and the
+              card studio keeps your details in the browser — fixes happen in your own accounts.{" "}
               <Link
                 to="/contact"
                 className="text-[var(--gp-ice)] underline underline-offset-4 transition-colors hover:text-[var(--gp-ink)]"
               >
-                Talk to CityWide about what they find
+                Talk to CityWide if you want a hand
               </Link>
               .
             </p>

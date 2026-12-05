@@ -55,9 +55,9 @@ const PUBLIC_META: Record<string, PageMeta> = {
       "Answers and updates on the latest shifts in Google Business Profile management, local search, AI search and the tools that run alongside them, with CityWide Digital commentary.",
   },
   "/tools": {
-    title: "Free Tools for Small Businesses — DNS & SEO Health Checks | CityWide Digital",
+    title: "Free Tools for Small Businesses — DNS, SEO & QR Studio | CityWide Digital",
     description:
-      "Free, read-only tools from CityWide Digital: the Domain DNS Health Checker and the SEO Health Check. See what your domain and homepage tell search engines, browsers and email providers — no account.",
+      "Free tools from CityWide Digital: a Domain DNS Health Checker, an SEO Health Check and QR Studio for print-ready review cards. Read-only checks, nothing uploaded, no account.",
   },
   "/google-business-profile-website-sync": {
     title: "Google Business Profile–Synced Websites | CityWide Digital",
