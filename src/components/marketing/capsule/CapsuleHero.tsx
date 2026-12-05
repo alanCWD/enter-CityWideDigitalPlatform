@@ -24,7 +24,7 @@ const smooth = (t: number) => {
 
 const DESKTOP_VIDEO = "/capsule/transit-v3.mp4";
 const MOBILE_VIDEO = "/capsule/transit-mobile-v3.mp4";
-const HATCH_STILL = "/capsule/hatch-v3.webp";
+const HATCH_STILL = "/capsule/hatch-v3-1280.webp";
 const END_STILL = "/capsule/space-v3.webp";
 
 export function CapsuleHero() {
@@ -35,6 +35,9 @@ export function CapsuleHero() {
 
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Decorative layers load on first intent, after the LCP still has painted.
+  const [earthReady, setEarthReady] = useState(false);
+  const [endReady, setEndReady] = useState(false);
   const runRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -99,6 +102,8 @@ export function CapsuleHero() {
     const startFilm = () => {
       if (filmStarted) return;
       filmStarted = true;
+      setEarthReady(true);
+      setEndReady(true);
       void loadFilm();
     };
     window.addEventListener("scroll", startFilm, { once: true, passive: true });
@@ -402,7 +407,7 @@ export function CapsuleHero() {
           <img
             className="cap-still cap-hatch"
             src={HATCH_STILL}
-            srcSet="/capsule/hatch-v3-960.webp 960w, /capsule/hatch-v3-1280.webp 1280w, /capsule/hatch-v3.webp 1920w"
+            srcSet="/capsule/hatch-v3-960.webp 960w, /capsule/hatch-v3-1280.webp 1280w"
             sizes="100vw"
             alt=""
             width={1920}
@@ -411,17 +416,19 @@ export function CapsuleHero() {
             fetchPriority="high"
             decoding="async"
           />
-          <img
-            className="cap-still cap-end"
-            src={END_STILL}
-            alt=""
-            width={1920}
-            height={1080}
-            loading="lazy"
-            fetchPriority="low"
-            decoding="async"
-          />
-          <EarthData />
+          {endReady && (
+            <img
+              className="cap-still cap-end"
+              src={END_STILL}
+              alt=""
+              width={1920}
+              height={1080}
+              loading="lazy"
+              fetchPriority="low"
+              decoding="async"
+            />
+          )}
+          {earthReady && <EarthData />}
         </div>
 
         <div className="cap-scrim" aria-hidden="true" />

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { LogIn, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,11 +20,6 @@ interface NavbarProps {
   /** "capsule" is used only by the landing page's HUD theme. */
   variant?: "default" | "capsule";
 }
-
-const PublicProfileMenu = dynamic(
-  () => import("./PublicProfileMenu").then((m) => m.PublicProfileMenu),
-  { ssr: false, loading: () => <SignInLink /> },
-);
 
 function SignInLink() {
   return (
@@ -147,12 +141,12 @@ export default function Navbar({ variant = "default" }: NavbarProps) {
                 </Button>
               </>
             )}
-            <PublicProfileMenu />
+            <SignInLink />
           </div>
 
           {/* Mobile: profile + hamburger */}
           <div className="md:hidden flex items-center gap-2">
-            <PublicProfileMenu />
+            <SignInLink />
             <button
               className={cn(
                 "p-2 rounded-md transition-colors",

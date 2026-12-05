@@ -1,6 +1,6 @@
 "use client";
 
-import "./globals.css";
+import "../index.css";
 import { ErrorFallback } from "@/components/error-boundary/error-fallback";
 
 // Replaces the root layout when the layout itself throws, so it renders its own

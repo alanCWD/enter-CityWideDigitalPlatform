@@ -1,3 +1,5 @@
+import "../styles/capsule-theme.css";
+
 import { Suspense } from "react";
 
 import Home from "@/private/pages/Home";
