@@ -5,6 +5,7 @@ import Services from "./pages/Services";
 import Pricing from "./pages/Pricing";
 import About from "./pages/About";
 import Guides from "./pages/Guides";
+import Tools from "./pages/Tools";
 import GoogleBusinessProfileWebsiteSync from "./pages/GoogleBusinessProfileWebsiteSync";
 import Crew from "./pages/Crew";
 import Contact from "./pages/Contact";
@@ -118,6 +119,11 @@ export const routers = [
     path: "/guides",
     name: "guides",
     element: <Guides />,
+  },
+  {
+    path: "/tools",
+    name: "tools",
+    element: <Tools />,
   },
   {
     path: "/google-business-profile-website-sync",

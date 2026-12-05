@@ -57,7 +57,7 @@ footer
 │   │   ├── contact rows (location, email, phone)
 │   │   └── Ask about CityWide Digital
 │   ├── Products (8 links, each with an icon)
-│   ├── Company (7 links)
+│   ├── Company (8 links)
 │   └── Guides (8 links)
 └── bottom bar
     ├── copyright
@@ -125,6 +125,7 @@ A product link without its icon is a regression.
 | Crew | `/crew` |
 | Pricing | `/pricing` |
 | Contact | `/contact` |
+| Tools | `/tools` |
 | Help Center | `/about#faq` |
 | Book a Demo | `https://calendly.com/alan-citywidedigital/30min` (external, new tab) |
 | Partner Program | `/contact` |
@@ -212,7 +213,7 @@ Required CSS hooks:
 - [ ] All five assistant icons are present, link correctly, and open in a new tab.
 - [ ] The assistant icons sit in a horizontal wrapping row, not a vertical stack.
 - [ ] All eight products are present with icons and correct accent colours.
-- [ ] Company column matches the seven-link list; no legal links in it.
+- [ ] Company column matches the eight-link list; no legal links in it.
 - [ ] Guides column lists all eight entries, with `aria-current="page"` on the current static guide.
 - [ ] Social links use the four CityWide profiles above.
 - [ ] X is labelled X and uses the geometric X mark; no Twitter bird or generic platform URLs.
