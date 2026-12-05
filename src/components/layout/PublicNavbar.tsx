@@ -189,13 +189,14 @@ export default function Navbar({ variant = "default" }: NavbarProps) {
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "px-4 py-3 rounded-lg text-sm font-medium transition-colors",
+                  "px-4 py-3 rounded-lg text-sm transition-colors",
                   capsule
                     ? cn(
-                        "cap-nav-link rounded-none border-b border-white/5 py-4",
+                        "cap-nav-link font-normal rounded-none border-b border-white/5 py-4",
                         isActive && "text-[var(--cap-ink)]",
                       )
                     : cn(
+                        "font-medium",
                         isActive
                           ? "bg-white/10 text-[#0078D7]"
                           : "text-[rgba(238,241,250,0.75)] hover:bg-white/10 hover:text-[#EEF1FA]",

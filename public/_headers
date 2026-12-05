@@ -1,0 +1,19 @@
+# Long-lived caching for immutable, versioned media. Repeat visits (the bulk of
+# field Core Web Vitals samples) then paint the hero from cache with no request.
+/capsule/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/cwd-logo-256.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/cwd-logo-384.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/cwd-logo-480.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/cwd-logo-960.png
+  Cache-Control: public, max-age=31536000, immutable

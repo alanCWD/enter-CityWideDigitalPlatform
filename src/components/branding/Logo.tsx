@@ -25,9 +25,9 @@ const HEIGHTS: Record<NonNullable<LogoProps["size"]>, string> = {
 export function Logo({ size = "md", className, loading = "eager" }: LogoProps) {
   return (
     <img
-      src="/cwd-logo-480.png"
-      srcSet="/cwd-logo-480.png 480w, /cwd-logo-960.png 960w"
-      sizes="(min-width: 768px) 200px, 160px"
+      src="/cwd-logo-384.png"
+      srcSet="/cwd-logo-256.png 256w, /cwd-logo-384.png 384w, /cwd-logo-480.png 480w, /cwd-logo-960.png 960w"
+      sizes="(min-width: 1024px) 140px, 105px"
       width={960}
       height={334}
       loading={loading}
@@ -45,9 +45,9 @@ export function Logo({ size = "md", className, loading = "eager" }: LogoProps) {
 export function LogoOnDark({ size = "md", className, loading = "eager" }: LogoProps) {
   return (
     <img
-      src="/cwd-logo-480.png"
-      srcSet="/cwd-logo-480.png 480w, /cwd-logo-960.png 960w"
-      sizes="(min-width: 768px) 200px, 160px"
+      src="/cwd-logo-384.png"
+      srcSet="/cwd-logo-256.png 256w, /cwd-logo-384.png 384w, /cwd-logo-480.png 480w, /cwd-logo-960.png 960w"
+      sizes="(min-width: 1024px) 140px, 105px"
       width={960}
       height={334}
       loading={loading}
