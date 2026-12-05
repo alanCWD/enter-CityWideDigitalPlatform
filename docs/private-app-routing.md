@@ -7,9 +7,12 @@ The published site has two surfaces:
   `/app/`. It stays client-rendered, noindex and behind the existing Supabase
   authentication.
 
-The app keeps its original URLs only when the host serves `/app/index.html` for
-the private paths. Add these rules in Cloudflare (or the equivalent host
-rewrite) with a **200** status and the path and query string preserved:
+The app keeps its original URLs when the host serves `/app/index.html` for
+the private paths. The fixed sign-in entry `/portal/login` additionally ships as
+`dist/portal/login.html`, copied from the app shell at build time, so the public
+"Sign in" link resolves even before the rewrite is active. Add these rules in
+Cloudflare (or the equivalent host rewrite) with a **200** status and the path
+and query string preserved:
 
 | Match | Serve |
 | --- | --- |
@@ -44,7 +47,9 @@ curl -sI https://www.citywidedigital.ca/gbp-source-of-truth | head -5
 ```
 
 The private paths should return 200 with the app document; the public guide
-paths should still return the prerendered Next page. Then sign in and open a
+paths should still return the prerendered Next page. `/portal/login` is also
+served directly from `dist/portal/login.html` as a static fallback. Then sign in and open a
 portal connection, a CRM client and a content company from the app, including a
-hard refresh on each. Without the rewrite, those direct links hit the public
-404; the app is still reachable at `/app/index.html` for testing.
+hard refresh on each. Without the rewrite, the dynamic private links still hit the public 404; the
+fixed login entry continues to resolve from `dist/portal/login.html`, and the
+app is reachable at `/app/index.html` for testing.
