@@ -1,3 +1,14 @@
+# Second line of defence against injected script. The site ships no third-party
+# scripts, styles or fonts; the only external origins are the image CDN, the
+# backend (also used by the trial/contact forms) and the three embedded frames.
+# This document response is served by the platform's static host, which already
+# applies the Content-Signal rule below, so no Cloudflare Transform Rule exists
+# on this plan. Ships report-only first: publish, open the browser console on
+# /, /contact, /tools, /portal/login and /dashboard, then rename the header to
+# `Content-Security-Policy` to enforce it.
+/*
+  Content-Security-Policy-Report-Only: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.enter.pro https://spb-t4n1w2j9jwhhc7h6.supabase.opentrust.net; font-src 'self'; media-src 'self' blob: https://spb-t4n1w2j9jwhhc7h6.supabase.opentrust.net; connect-src 'self' https://spb-t4n1w2j9jwhhc7h6.supabase.opentrust.net wss://spb-t4n1w2j9jwhhc7h6.supabase.opentrust.net; frame-src 'self' https://92356209427d420bb526a379ff7caf67.live-preview.enter.pro https://777130930abb4c4c82ce61c341013bb0.live-preview.enter.pro https://gso-coach.replit.app; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests
+
 # Long-lived caching for immutable, versioned media. Repeat visits (the bulk of
 # field Core Web Vitals samples) then paint the hero from cache with no request.
 /capsule/*
