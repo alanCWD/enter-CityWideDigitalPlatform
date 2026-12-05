@@ -64,7 +64,7 @@ export default function Footer({ variant = "default" }: FooterProps) {
           {/* Brand Column */}
           <div className="lg:col-span-2">
             <Link to="/" className="flex items-center mb-4" aria-label="CityWide Digital — home">
-              <LogoOnDark size={capsule ? "sm" : "md"} />
+              <LogoOnDark size={capsule ? "sm" : "md"} loading="lazy" />
             </Link>
             <p
               className={cn(

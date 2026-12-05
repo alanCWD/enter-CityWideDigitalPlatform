@@ -5,6 +5,8 @@ interface LogoProps {
   size?: "xs" | "sm" | "md" | "lg";
   /** Tailwind classes for additional styling (margin, opacity, etc.). */
   className?: string;
+  /** Footer logos can load lazily; the header logo stays eager. */
+  loading?: "eager" | "lazy";
 }
 
 const HEIGHTS: Record<NonNullable<LogoProps["size"]>, string> = {
@@ -20,10 +22,15 @@ const HEIGHTS: Record<NonNullable<LogoProps["size"]>, string> = {
  * The logo file lives in /public/cwd-logo.png (orange "DIGITAL" + navy "CityWide").
  * For dark backgrounds we tint the image via a CSS filter so the navy stays legible.
  */
-export function Logo({ size = "md", className }: LogoProps) {
+export function Logo({ size = "md", className, loading = "eager" }: LogoProps) {
   return (
     <img
-      src="/cwd-logo.png"
+      src="/cwd-logo-480.png"
+      srcSet="/cwd-logo-480.png 480w, /cwd-logo-960.png 960w"
+      sizes="(min-width: 768px) 200px, 160px"
+      width={960}
+      height={334}
+      loading={loading}
       alt="CityWide Digital"
       className={cn(HEIGHTS[size], "w-auto select-none", className)}
       draggable={false}
@@ -35,10 +42,15 @@ export function Logo({ size = "md", className }: LogoProps) {
  * Variant tuned for dark surfaces: brightens the navy strokes so they read
  * clearly against the deep-blue dashboard / portal backgrounds.
  */
-export function LogoOnDark({ size = "md", className }: LogoProps) {
+export function LogoOnDark({ size = "md", className, loading = "eager" }: LogoProps) {
   return (
     <img
-      src="/cwd-logo.png"
+      src="/cwd-logo-480.png"
+      srcSet="/cwd-logo-480.png 480w, /cwd-logo-960.png 960w"
+      sizes="(min-width: 768px) 200px, 160px"
+      width={960}
+      height={334}
+      loading={loading}
       alt="CityWide Digital"
       className={cn(
         HEIGHTS[size],

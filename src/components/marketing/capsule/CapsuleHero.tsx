@@ -54,6 +54,15 @@ export function CapsuleHero() {
 
     let objectUrl: string | null = null;
     let cancelled = false;
+    let unlocked = false;
+
+    const primeIfUnlocked = () => {
+      if (!unlocked) return;
+      const playing = video.play();
+      if (playing && typeof playing.then === "function") {
+        playing.then(() => video.pause()).catch(() => {});
+      }
+    };
 
     /* Chrome refuses to seek a file that the host serves without byte ranges.
        Pull the whole film into memory first (it is ~1.8 MB): a blob URL is fully
@@ -63,6 +72,7 @@ export function CapsuleHero() {
       if (isIOS) {
         video.src = source;
         video.load();
+        primeIfUnlocked();
         return;
       }
       try {
@@ -73,20 +83,34 @@ export function CapsuleHero() {
         objectUrl = URL.createObjectURL(blob);
         video.src = objectUrl;
         video.load();
+        primeIfUnlocked();
       } catch {
         if (cancelled) return;
         video.src = source;
         video.load();
+        primeIfUnlocked();
       }
     };
-    void loadFilm();
+
+    /* Keep the postcard still as the LCP: the film starts only when the
+       visitor scrolls or interacts, so its 1.1–1.8 MB never competes with the
+       first paint. */
+    let filmStarted = false;
+    const startFilm = () => {
+      if (filmStarted) return;
+      filmStarted = true;
+      void loadFilm();
+    };
+    window.addEventListener("scroll", startFilm, { once: true, passive: true });
+    window.addEventListener("pointerdown", startFilm, { once: true });
+    window.addEventListener("touchstart", startFilm, { once: true, passive: true });
 
     /* iOS only decodes frames for a video that has been played once; unlock it
        on the first interaction so scrubbing shows real frames, not black. */
-    let unlocked = false;
     const unlock = () => {
       if (unlocked) return;
       unlocked = true;
+      startFilm();
       interacted = true;
       const playing = video.play();
       if (playing && typeof playing.then === "function") {
@@ -336,6 +360,9 @@ export function CapsuleHero() {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener("scroll", startFilm);
+      window.removeEventListener("pointerdown", startFilm);
+      window.removeEventListener("touchstart", startFilm);
       video.removeEventListener("loadedmetadata", onMeta);
       video.removeEventListener("seeked", onSeeked);
       video.removeEventListener("seeked", queueScrub);
@@ -368,20 +395,32 @@ export function CapsuleHero() {
             className="cap-video"
             muted
             playsInline
-            preload="auto"
+            preload="none"
             disablePictureInPicture
             tabIndex={-1}
           />
           <img
             className="cap-still cap-hatch"
             src={HATCH_STILL}
+            srcSet="/capsule/hatch-v3-960.webp 960w, /capsule/hatch-v3-1280.webp 1280w, /capsule/hatch-v3.webp 1920w"
+            sizes="100vw"
             alt=""
             width={1920}
             height={1080}
+            loading="eager"
             fetchPriority="high"
             decoding="async"
           />
-          <img className="cap-still cap-end" src={END_STILL} alt="" width={1920} height={1080} />
+          <img
+            className="cap-still cap-end"
+            src={END_STILL}
+            alt=""
+            width={1920}
+            height={1080}
+            loading="lazy"
+            fetchPriority="low"
+            decoding="async"
+          />
           <EarthData />
         </div>
 

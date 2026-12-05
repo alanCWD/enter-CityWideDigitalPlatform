@@ -90,6 +90,9 @@ export default function AskAboutCityWide({ variant = "default", className }: Ask
                 src={icon}
                 alt=""
                 aria-hidden="true"
+                width={17}
+                height={17}
+                loading="lazy"
                 draggable={false}
                 className="h-[17px] w-auto max-w-[17px] object-contain opacity-70 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
               />
