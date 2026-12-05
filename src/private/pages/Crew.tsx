@@ -122,6 +122,7 @@ function Portrait({ member, priority = false }: { member: CrewMember; priority?:
           src={member.portrait}
           alt={`${member.firstName}, ${member.title}`}
           loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "low" : undefined}
           decoding="async"
           className="relative h-full w-full object-cover object-top transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
         />
@@ -150,11 +151,11 @@ function Favourite({ member }: { member: CrewMember }) {
   );
 }
 
-function FeaturedCard({ member }: { member: CrewMember }) {
+function FeaturedCard({ member, priority = false }: { member: CrewMember; priority?: boolean }) {
   return (
     <article className="gp-panel gp-panel--hover group grid overflow-hidden sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]">
       <div className="relative aspect-[4/5] sm:aspect-auto sm:min-h-[340px]">
-        <Portrait member={member} priority />
+        <Portrait member={member} priority={priority} />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(5,7,10,0.82),transparent_55%)]"
@@ -231,8 +232,8 @@ export default function Crew() {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            {coreCrew.map((member) => (
-              <FeaturedCard key={member.id} member={member} />
+            {coreCrew.map((member, index) => (
+              <FeaturedCard key={member.id} member={member} priority={index === 0} />
             ))}
           </div>
         </div>

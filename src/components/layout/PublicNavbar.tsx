@@ -22,13 +22,16 @@ interface NavbarProps {
 }
 
 function SignInLink() {
+  /* /portal/login is the signed-in app's entry, not a route in this Next app,
+     so it must be a document navigation: a router Link made Next prefetch an
+     RSC payload that does not exist (404 on /portal/login/__next._tree.txt). */
   return (
-    <Link
+    <a
       href="/portal/login"
       className="flex items-center gap-1.5 rounded-lg border border-white/20 px-3 py-1.5 text-xs font-bold text-[rgba(238,241,250,0.65)] transition-all hover:bg-white/10 hover:text-[#EEF1FA]"
     >
       <LogIn className="h-3.5 w-3.5" /> Sign in
-    </Link>
+    </a>
   );
 }
 
