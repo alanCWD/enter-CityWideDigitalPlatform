@@ -105,7 +105,7 @@ export default function Footer({ variant = "default" }: FooterProps) {
           {/* Link Columns */}
           {Object.entries(footerLinks).map(([group, links]) => (
             <div key={group}>
-              <h4 className={headingClass}>{group}</h4>
+              <h3 className={headingClass}>{group}</h3>
               <ul className="flex flex-col gap-2.5">
                 {links.map((link) => {
                   const Icon = link.icon;
