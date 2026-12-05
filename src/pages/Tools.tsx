@@ -144,11 +144,10 @@ export default function Tools() {
               id="how-it-works-heading"
               className="gp-display mt-4 text-[clamp(1.6rem,3.4vw,2.6rem)]"
             >
-              Three moves. No account, no waiting.
+              No account needed.
             </h2>
             <p className="gp-lede mt-5 text-base">
-              The check is the same one a technician would run at a terminal, translated into what it
-              means for the business.
+              Check your site as a technician would, and what it means for the business.
             </p>
           </div>
 
