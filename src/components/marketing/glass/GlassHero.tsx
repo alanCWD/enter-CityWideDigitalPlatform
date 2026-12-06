@@ -37,10 +37,16 @@ export function GlassHero({
     >
       {scene && <OrbitHeroScene />}
       {starman && (
-        <div className="gp-hero__starman" aria-hidden="true">
-          <div className="gp-hero__starman-earth" />
-          <div className="gp-hero__starman-photo" />
-        </div>
+        <img
+          className="gp-hero__car"
+          src="/capsule/starman-car.webp"
+          width={1600}
+          height={889}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          decoding="async"
+        />
       )}
 
       <div className="gp-shell">

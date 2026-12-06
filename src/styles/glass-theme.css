@@ -199,35 +199,13 @@
   z-index: 1;
 }
 
-/* Starman / Earth photograph behind the hero. The hero is taller than the
-   copy so the planet above the car stays in view; the photograph then drifts
-   left and fades to the wider Earth view. */
+/* Earth close-up behind the hero with the Roadster / Starman isolated on its
+   own layer, so the car can drift out while the planet stays put. */
 .gp-hero--starman {
   position: relative;
-  min-height: 30rem;
-  background-color: #05070a;
+  min-height: 34rem;
+  background: #05070a url("/capsule/starman-earth-clean.webp") 0 0 / cover no-repeat;
   overflow: hidden;
-}
-
-.gp-hero__starman {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.gp-hero__starman-earth {
-  position: absolute;
-  inset: 0;
-  background: #05070a url("/capsule/space-v3.webp") 50% 0 / cover no-repeat;
-}
-
-.gp-hero__starman-photo {
-  position: absolute;
-  inset: 0;
-  background: url("/capsule/starman-earth.webp") 0 0 / cover no-repeat;
-  animation: gp-starman-depart 30s cubic-bezier(0.4, 0, 0.2, 1) 1.5s forwards;
-  will-change: opacity, transform;
 }
 
 .gp-hero--starman .gp-shell {
@@ -235,19 +213,31 @@
   z-index: 1;
 }
 
-@keyframes gp-starman-depart {
+.gp-hero__car {
+  position: absolute;
+  left: -12%;
+  bottom: -9rem;
+  z-index: 0;
+  width: 110vw;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: gp-hero-car-depart 26s cubic-bezier(0.4, 0, 0.2, 1) 2s forwards;
+  will-change: transform;
+}
+
+@keyframes gp-hero-car-depart {
   0% {
-    opacity: 1;
     transform: translate3d(0, 0, 0);
   }
   100% {
-    opacity: 0;
-    transform: translate3d(-20%, 0, 0);
+    transform: translate3d(-135%, 0, 0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gp-hero__starman-photo {
+  .gp-hero__car {
     animation: none;
   }
 }
@@ -256,16 +246,28 @@
   .gp-hero--starman {
     min-height: 38rem;
   }
+
+  .gp-hero__car {
+    left: -8%;
+    bottom: -12rem;
+    width: min(52rem, 80vw);
+  }
 }
 
 @media (min-width: 1200px) {
   .gp-hero--starman {
     min-height: 48rem;
   }
+
+  .gp-hero__car {
+    left: -6%;
+    bottom: -15rem;
+    width: min(62rem, 69vw);
+  }
 }
 
-/* The photograph is brighter than the starfield, so the smallest line needs
-   a little more ink to stay legible. */
+/* The planet fills more of the hero than the starfield, so the smallest line
+   needs a little more ink to stay legible. */
 .gp-hero--starman .gp-kicker {
   color: var(--gp-ink-72);
 }
