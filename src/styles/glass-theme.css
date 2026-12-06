@@ -199,43 +199,34 @@
   z-index: 1;
 }
 
-/* Earth served as a plain hero backdrop: the still itself, with no scrim,
-   constellation or gradient laid over it. */
-.gp-hero--earth {
+/* Starman / Earth photograph behind the hero. The hero is taller than the
+   copy so the planet above the car stays in view. */
+.gp-hero--starman {
+  min-height: 30rem;
   background-color: #05070a;
-  background-image: url("/capsule/space-v3.webp");
+  background-image: url("/capsule/starman-earth.webp");
   background-repeat: no-repeat;
-  background-position: 50% 0;
+  background-position: 0 0;
   background-size: cover;
   overflow: hidden;
 }
 
-.gp-hero--earth .gp-shell {
-  position: relative;
-  z-index: 1;
-}
-
-/* Starman / Roadster close-up at the right edge: only a portion of the car
-   shows, cropped by the hero itself. */
-.gp-hero__roadster {
-  position: absolute;
-  left: max(52rem, 57%);
-  bottom: -5rem;
-  z-index: 0;
-  width: 60rem;
-  max-width: 62vw;
-  height: auto;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-@media (max-width: 1199px) {
-  /* No free side for the close-up once the copy spans the hero; keep the
-     tab clean rather than sitting the car behind the lede. */
-  .gp-hero__roadster {
-    display: none;
+@media (min-width: 768px) {
+  .gp-hero--starman {
+    min-height: 38rem;
   }
+}
+
+@media (min-width: 1200px) {
+  .gp-hero--starman {
+    min-height: 48rem;
+  }
+}
+
+/* The photograph is brighter than the starfield, so the smallest line needs
+   a little more ink to stay legible. */
+.gp-hero--starman .gp-kicker {
+  color: var(--gp-ink-72);
 }
 
 .gp-scene {
