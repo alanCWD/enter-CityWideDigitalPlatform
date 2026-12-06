@@ -36,6 +36,12 @@ export function GlassHero({
       className={`gp-hero${scene ? " gp-hero--scene" : ""}${scene && deepScene ? " gp-hero--deep" : ""}${starman ? " gp-hero--starman" : ""}`}
     >
       {scene && <OrbitHeroScene />}
+      {starman && (
+        <div className="gp-hero__starman" aria-hidden="true">
+          <div className="gp-hero__starman-earth" />
+          <div className="gp-hero__starman-photo" />
+        </div>
+      )}
 
       <div className="gp-shell">
         <div className={centered ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>

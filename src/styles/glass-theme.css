@@ -200,15 +200,56 @@
 }
 
 /* Starman / Earth photograph behind the hero. The hero is taller than the
-   copy so the planet above the car stays in view. */
+   copy so the planet above the car stays in view; the photograph then drifts
+   left and fades to the wider Earth view. */
 .gp-hero--starman {
+  position: relative;
   min-height: 30rem;
   background-color: #05070a;
-  background-image: url("/capsule/starman-earth.webp");
-  background-repeat: no-repeat;
-  background-position: 0 0;
-  background-size: cover;
   overflow: hidden;
+}
+
+.gp-hero__starman {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.gp-hero__starman-earth {
+  position: absolute;
+  inset: 0;
+  background: #05070a url("/capsule/space-v3.webp") 50% 0 / cover no-repeat;
+}
+
+.gp-hero__starman-photo {
+  position: absolute;
+  inset: 0;
+  background: url("/capsule/starman-earth.webp") 0 0 / cover no-repeat;
+  animation: gp-starman-depart 30s cubic-bezier(0.4, 0, 0.2, 1) 1.5s forwards;
+  will-change: opacity, transform;
+}
+
+.gp-hero--starman .gp-shell {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes gp-starman-depart {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-20%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-hero__starman-photo {
+    animation: none;
+  }
 }
 
 @media (min-width: 768px) {
