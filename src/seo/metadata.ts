@@ -28,6 +28,20 @@ export function resolvePageRecord(input: PageMetadataInput, ctx = resolveContext
   );
 }
 
+/** MIME type for the `og:image:type` hint, derived from the image URL's extension. */
+const SOCIAL_IMAGE_TYPES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+};
+
+function socialImageType(url: string): string | undefined {
+  const extension = url.split(/[?#]/)[0].split(".").pop()?.toLowerCase();
+  return extension ? SOCIAL_IMAGE_TYPES[extension] : undefined;
+}
+
 /** Marks the page as registered so the SEO checks can find pages that skip buildPageMetadata. */
 export const ROUTE_META_NAME = "enter-route";
 
@@ -39,6 +53,7 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
   const { origin } = ctx;
   const page = resolvePageRecord(input, ctx);
   const image = absoluteUrl(page.social_image, origin);
+  const imageType = image ? socialImageType(image) : undefined;
   const site = siteForLocale(seoConfig, page.locale);
   const pageName = getRoute(input.routeId).name;
 
@@ -63,13 +78,15 @@ export function buildPageMetadata(input: PageMetadataInput): Metadata {
       description: page.description,
       url: page.url ?? undefined,
       locale: openGraphLocale(page.locale),
-      images: image ? [{ url: image, alt: page.page_title, ...socialImageSize(seoConfig, page.social_image) }] : undefined,
+      images: image
+        ? [{ url: image, alt: page.page_title, ...(imageType ? { type: imageType } : {}), ...socialImageSize(seoConfig, page.social_image) }]
+        : undefined,
     },
     twitter: {
       card: image ? "summary_large_image" : "summary",
       title: page.page_title,
       description: page.description,
-      images: image ? [image] : undefined,
+      images: image ? [{ url: image, alt: page.page_title }] : undefined,
       site: seoConfig.site.twitter_handle || undefined,
     },
     other: { [ROUTE_META_NAME]: page.route_id, [INDEXING_META_NAME]: page.indexing_reasons.every((reason) => reason.startsWith("environment:") || reason === "origin:unknown") ? "index" : "noindex", ...(pageName ? { "enter-page-name": pageName } : {}) },

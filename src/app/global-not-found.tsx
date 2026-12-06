@@ -5,7 +5,14 @@ import "../styles/glass-theme.css";
 // Exported as dist/404.html: unknown public URLs get a real 404.
 export const metadata: Metadata = {
   title: "Page not found | CityWide Digital",
-  robots: { index: false, follow: true },
+  icons: {
+    icon: [
+      { url: "/icons/citywide-icon-144.png", type: "image/png", sizes: "144x144" },
+      { url: "/icons/citywide-icon.ico", sizes: "16x16 32x32 48x48" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: { url: "/icons/citywide-apple-touch-180.png", type: "image/png", sizes: "180x180" },
+  },
 };
 
 export default function GlobalNotFound() {

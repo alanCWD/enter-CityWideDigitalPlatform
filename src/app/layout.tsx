@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 import "@fontsource/ibm-plex-mono/latin-400.css";
@@ -20,8 +20,22 @@ export const metadata: Metadata = {
   description:
     "CityWide Digital connects your Google Business Profile to a live website, all your social channels, and every major directory — automatically.",
   applicationName: "CityWide Digital",
-  icons: { icon: "/favicon.ico", shortcut: "/favicon.ico", apple: "/favicon.png" },
+  authors: [{ name: "CityWide Digital" }],
+  // Official CityWide lockup. The /icons paths are new, so a browser or CDN
+  // cache holding the old template glyph cannot mask the fix.
+  icons: {
+    icon: [
+      { url: "/icons/citywide-icon-144.png", type: "image/png", sizes: "144x144" },
+      { url: "/icons/citywide-icon.ico", sizes: "16x16 32x32 48x48" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: { url: "/icons/citywide-apple-touch-180.png", type: "image/png", sizes: "180x180" },
+  },
   robots: defaultPageRobots(resolveContext()),
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0A1120",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
