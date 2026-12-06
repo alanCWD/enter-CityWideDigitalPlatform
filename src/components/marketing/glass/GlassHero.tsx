@@ -12,6 +12,8 @@ interface GlassHeroProps {
   titleClassName?: string;
   /** Renders the live orbit scene behind the hero. */
   scene?: boolean;
+  /** Renders the earth still as a plain backdrop, with no scrim or overlay. */
+  earth?: boolean;
   /** Holds a short hero to the deeper scene framing used on the story page. */
   deepScene?: boolean;
 }
@@ -24,13 +26,14 @@ export function GlassHero({
   align = "left",
   titleClassName = "text-[clamp(2.2rem,5.4vw,4.2rem)]",
   scene = false,
+  earth = false,
   deepScene = false,
 }: GlassHeroProps) {
   const centered = align === "center";
 
   return (
     <header
-      className={`gp-hero${scene ? " gp-hero--scene" : ""}${scene && deepScene ? " gp-hero--deep" : ""}`}
+      className={`gp-hero${scene ? " gp-hero--scene" : ""}${scene && deepScene ? " gp-hero--deep" : ""}${earth ? " gp-hero--earth" : ""}`}
     >
       {scene && <OrbitHeroScene />}
 

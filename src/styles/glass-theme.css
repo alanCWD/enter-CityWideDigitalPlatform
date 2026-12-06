@@ -199,6 +199,16 @@
   z-index: 1;
 }
 
+/* Earth served as a plain hero backdrop: the still itself, with no scrim,
+   constellation or gradient laid over it. */
+.gp-hero--earth {
+  background-color: #05070a;
+  background-image: url("/capsule/space-v3.webp");
+  background-repeat: no-repeat;
+  background-position: 50% 0;
+  background-size: cover;
+}
+
 .gp-scene {
   position: absolute;
   inset: 0;
