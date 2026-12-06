@@ -14,6 +14,8 @@ interface GlassHeroProps {
   scene?: boolean;
   /** Renders the earth still as a plain backdrop, with no scrim or overlay. */
   earth?: boolean;
+  /** Renders the Starman/Roadster cutout close to the right edge. */
+  roadster?: boolean;
   /** Holds a short hero to the deeper scene framing used on the story page. */
   deepScene?: boolean;
 }
@@ -27,6 +29,7 @@ export function GlassHero({
   titleClassName = "text-[clamp(2.2rem,5.4vw,4.2rem)]",
   scene = false,
   earth = false,
+  roadster = false,
   deepScene = false,
 }: GlassHeroProps) {
   const centered = align === "center";
@@ -36,6 +39,19 @@ export function GlassHero({
       className={`gp-hero${scene ? " gp-hero--scene" : ""}${scene && deepScene ? " gp-hero--deep" : ""}${earth ? " gp-hero--earth" : ""}`}
     >
       {scene && <OrbitHeroScene />}
+      {roadster && (
+        <img
+          className="gp-hero__roadster"
+          src="/capsule/starman-roadster.webp"
+          width={1400}
+          height={1050}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          loading="eager"
+          decoding="async"
+        />
+      )}
 
       <div className="gp-shell">
         <div className={centered ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>

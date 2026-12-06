@@ -207,6 +207,35 @@
   background-repeat: no-repeat;
   background-position: 50% 0;
   background-size: cover;
+  overflow: hidden;
+}
+
+.gp-hero--earth .gp-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* Starman / Roadster close-up at the right edge: only a portion of the car
+   shows, cropped by the hero itself. */
+.gp-hero__roadster {
+  position: absolute;
+  left: max(52rem, 57%);
+  bottom: -5rem;
+  z-index: 0;
+  width: 60rem;
+  max-width: 62vw;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@media (max-width: 1199px) {
+  /* No free side for the close-up once the copy spans the hero; keep the
+     tab clean rather than sitting the car behind the lede. */
+  .gp-hero__roadster {
+    display: none;
+  }
 }
 
 .gp-scene {

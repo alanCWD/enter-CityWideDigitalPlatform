@@ -189,6 +189,7 @@ export default function Tools() {
       <GlassHero
         kicker="CityWide Digital · Free tools"
         earth
+        roadster
         title="Free tools for small businesses"
         lede="Free, practical tools CityWide Digital provides for local businesses: checks that show what the internet already says about you, and a studio that turns your review link into a scannable card. No account, no install, and nothing uploaded."
       />
