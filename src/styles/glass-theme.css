@@ -214,8 +214,10 @@
 }
 
 .gp-hero__car {
+  --car-left: 12vw;
+  --car-rise: 1.5rem;
   position: absolute;
-  left: -12%;
+  left: calc(-1 * var(--car-left));
   bottom: -9rem;
   z-index: 0;
   width: 110vw;
@@ -223,16 +225,16 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
-  animation: gp-hero-car-drift 90s linear both;
+  animation: gp-hero-car-crossing 200s linear both;
   will-change: transform;
 }
 
-@keyframes gp-hero-car-drift {
+@keyframes gp-hero-car-crossing {
   0% {
     transform: translate3d(-100%, 0, 0);
   }
   100% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(calc(100vw + var(--car-left)), calc(-1 * var(--car-rise)), 0);
   }
 }
 
@@ -248,7 +250,8 @@
   }
 
   .gp-hero__car {
-    left: -8%;
+    --car-left: 8vw;
+    --car-rise: 2rem;
     bottom: -12rem;
     width: min(52rem, 80vw);
   }
@@ -260,7 +263,8 @@
   }
 
   .gp-hero__car {
-    left: -6%;
+    --car-left: 6vw;
+    --car-rise: 2.5rem;
     bottom: -15rem;
     width: min(62rem, 69vw);
   }
