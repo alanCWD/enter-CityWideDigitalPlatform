@@ -204,7 +204,7 @@
 .gp-hero--starman {
   position: relative;
   min-height: 34rem;
-  background: #05070a url("/capsule/starman-earth-clean.webp") 0 0 / cover no-repeat;
+  background: #05070a url("/capsule/starman-earth-lit-right.webp") 0 0 / cover no-repeat;
   overflow: hidden;
 }
 
