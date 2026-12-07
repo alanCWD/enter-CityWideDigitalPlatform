@@ -223,16 +223,16 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
-  animation: gp-hero-car-depart 26s cubic-bezier(0.4, 0, 0.2, 1) 2s forwards;
+  animation: gp-hero-car-drift 90s linear both;
   will-change: transform;
 }
 
-@keyframes gp-hero-car-depart {
+@keyframes gp-hero-car-drift {
   0% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(-100%, 0, 0);
   }
   100% {
-    transform: translate3d(-135%, 0, 0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
