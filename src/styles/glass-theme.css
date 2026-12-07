@@ -218,7 +218,7 @@
   --car-rise: 1.5rem;
   position: absolute;
   left: calc(-1 * var(--car-left));
-  bottom: -9rem;
+  bottom: -10rem;
   z-index: 0;
   width: 110vw;
   height: auto;
@@ -252,7 +252,7 @@
   .gp-hero__car {
     --car-left: 8vw;
     --car-rise: 2rem;
-    bottom: -12rem;
+    bottom: -15rem;
     width: min(52rem, 80vw);
   }
 }
@@ -265,7 +265,7 @@
   .gp-hero__car {
     --car-left: 6vw;
     --car-rise: 2.5rem;
-    bottom: -15rem;
+    bottom: -18rem;
     width: min(62rem, 69vw);
   }
 }
