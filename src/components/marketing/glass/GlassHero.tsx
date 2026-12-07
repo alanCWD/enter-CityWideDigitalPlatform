@@ -39,9 +39,9 @@ export function GlassHero({
       {starman && (
         <img
           className="gp-hero__car"
-          src="/capsule/starman-car.webp"
+          src="/capsule/starman-car-smooth.webp"
           width={1600}
-          height={889}
+          height={891}
           alt=""
           aria-hidden="true"
           draggable={false}
