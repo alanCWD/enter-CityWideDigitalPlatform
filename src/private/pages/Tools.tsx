@@ -3,6 +3,7 @@ import {
   Check,
   Globe,
   LockKeyhole,
+  MapPin,
   QrCode,
   ScanSearch,
   Search,
@@ -29,12 +30,42 @@ type Tool = {
   action: string;
   panelTitle: string;
   areas: { label: string; detail: string }[];
+  note?: string;
   icon: LucideIcon;
 };
 
 const TOOLS: Tool[] = [
   {
     number: "01",
+    category: "Google profile",
+    title: "Google Business Profile Analysis",
+    tagline: "See your Google page as a customer.",
+    description:
+      "A 100-point public-data check of the listing customers actually see. Pick your business, confirm an email on the business domain, and get the score with the gaps to fix. One free check per business each month.",
+    facts: [
+      "100-point score",
+      "Public listing only",
+      "9-point local check",
+      "Reviews sampled",
+      "Report emailed",
+      "Free · no login",
+    ],
+    href: "https://google-coach.citywidedigital.ca/page-check?utm_source=citywidedigital&utm_medium=tools&utm_campaign=free-tool-panel",
+    action: "Check your business",
+    panelTitle: "What it checks",
+    areas: [
+      { label: "Profile completeness", detail: "40 of the 100 points" },
+      { label: "Reviews", detail: "30 points, from sampled public reviews" },
+      { label: "Near-me visibility", detail: "30 points across 9 near-me samples" },
+      { label: "Public listing only", detail: "Hours, photos, category and rating" },
+      { label: "Sample area", detail: "3×3 points around the address" },
+      { label: "Report", detail: "Emailed, public link kept 90 days" },
+    ],
+    note: "A public-data scorecard for the listing customers actually see. Not a ranking guarantee. Not affiliated with Google.",
+    icon: MapPin,
+  },
+  {
+    number: "02",
     category: "Domain health",
     title: "Domain DNS Health Checker",
     tagline: "See what your domain is really telling the internet.",
@@ -57,7 +88,7 @@ const TOOLS: Tool[] = [
     icon: ScanSearch,
   },
   {
-    number: "02",
+    number: "03",
     category: "SEO health",
     title: "SEO Health Check",
     tagline: "See what Google sees before your customers do.",
@@ -78,7 +109,7 @@ const TOOLS: Tool[] = [
     icon: Search,
   },
   {
-    number: "03",
+    number: "04",
     category: "Review cards",
     title: "QR Studio",
     tagline: "A review card people actually scan.",
@@ -102,16 +133,16 @@ const TOOLS: Tool[] = [
 
 const STEPS = [
   {
-    title: "Start with a domain, a page or a link",
-    body: "The domain for the DNS check, the homepage for the SEO check, or the review link for the card studio. Private and local addresses are refused.",
+    title: "Start with a business, a domain, a page or a link",
+    body: "Your Google listing for the profile check, the domain for the DNS check, the homepage for the SEO check, or the review link for the card studio. Private and local addresses are refused.",
   },
   {
-    title: "It runs from public records or in your browser",
-    body: "The checks read public DNS and HTML; the card studio draws the QR and the card in your browser. No login, no provider connection and no writes.",
+    title: "It runs from public data or in your browser",
+    body: "The checks read public listing data, DNS and HTML; the card studio draws the QR and the card in your browser. No login, no provider connection and no writes.",
   },
   {
     title: "Leave with something usable",
-    body: "A scored report with its evidence and the first fixes, or a print-ready card — in plain language, without an account.",
+    body: "A 100-point scorecard with the gaps to fix, a scored report with its evidence, or a print-ready card — in plain language, without an account.",
   },
 ];
 
@@ -158,6 +189,9 @@ function ToolCard({ tool }: { tool: Tool }) {
             </a>
             <span className="gp-kicker">No account required</span>
           </div>
+          {tool.note ? (
+            <p className="mt-4 max-w-md text-xs leading-relaxed text-[var(--gp-ink-55)]">{tool.note}</p>
+          ) : null}
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 md:p-8">
@@ -190,7 +224,7 @@ export default function Tools() {
         kicker="CityWide Digital · Free tools"
         starman
         title="Free tools for small businesses"
-        lede="Free, practical tools CityWide Digital provides for local businesses: checks that show what the internet already says about you, and a studio that turns your review link into a scannable card. No account, no install, and nothing uploaded."
+        lede="Free, practical tools CityWide Digital provides for local businesses: a public-data check of your Google listing, checks that show what the internet already says about you, and a studio that turns your review link into a scannable card. No account and no install."
       />
 
       <section className="gp-section" aria-labelledby="free-tools-heading">
@@ -221,7 +255,8 @@ export default function Tools() {
               No account needed.
             </h2>
             <p className="gp-lede mt-5 text-base">
-              Run a check as a technician would, or make a card from your review link.
+              Check your Google page, run a check as a technician would, or make a card from your
+              review link.
             </p>
           </div>
 
@@ -242,8 +277,10 @@ export default function Tools() {
               className="mt-0.5 h-4 w-4 shrink-0 text-[var(--gp-ink-38)]"
             />
             <p className="gp-body text-sm">
-              Nothing is changed and nothing is uploaded. The checks only read public records, and the
-              card studio keeps your details in the browser — fixes happen in your own accounts.{" "}
+              Nothing on your site or Google listing is changed. The checks only read public records
+              and public listing data, and the card studio keeps your details in the browser. The
+              profile check emails its report only to the confirmed address on the business domain —
+              fixes happen in your own accounts.{" "}
               <Link
                 href="/contact"
                 className="text-[var(--gp-ice)] underline underline-offset-4 transition-colors hover:text-[var(--gp-ink)]"
