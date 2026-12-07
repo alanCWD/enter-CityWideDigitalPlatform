@@ -7,6 +7,7 @@ import {
   QrCode,
   ScanSearch,
   Search,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -110,6 +111,27 @@ const TOOLS: Tool[] = [
   },
   {
     number: "04",
+    category: "Website security",
+    title: "Website Security Check",
+    tagline: "See what an attacker would see before they do.",
+    description:
+      "One free, read-only check of your homepage: the protections it sends, whether HTTPS is enforced, and the risky files it leaves exposed. Confirm you control the domain and every finding arrives with its evidence and the fix.",
+    facts: ["Header, cookie and file checks", "Ownership required", "No account", "Read-only"],
+    href: "https://website-security.citywidedigital.ca/?utm_source=citywidedigital&utm_medium=tools&utm_campaign=free-tool-panel",
+    action: "Run a free check",
+    panelTitle: "What it checks",
+    areas: [
+      { label: "Transport", detail: "HTTPS, HSTS and the HTTP→HTTPS redirect" },
+      { label: "Security headers", detail: "CSP, framing, referrer and permissions" },
+      { label: "Cookies", detail: "Secure, HttpOnly and SameSite flags" },
+      { label: "Exposed files", detail: ".env, .git/HEAD and config, signature-confirmed" },
+      { label: "Page hygiene", detail: "Mixed content, form posts and opener leaks" },
+      { label: "Discovery", detail: "robots.txt, sitemap.xml and security.txt" },
+    ],
+    icon: ShieldCheck,
+  },
+  {
+    number: "05",
     category: "Review cards",
     title: "QR Studio",
     tagline: "A review card people actually scan.",
