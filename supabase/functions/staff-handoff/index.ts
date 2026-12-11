@@ -264,12 +264,14 @@ export async function handleHandoffRequest(req: Request): Promise<Response> {
 
     const role = allow.data.role === "super_admin" ? "super_admin" : "agency_staff";
 
-    // 2) Find the account through the service-role directory view.
+    // 2) Find the account through the service-role directory view. Escape LIKE
+    // wildcards so an address containing "_" or "%" matches only itself.
+    const emailPattern = email.replace(/[\\%_]/g, (character) => `\\${character}`);
     const findAccount = async () => {
       const result = await admin
         .from("workspace_member_directory")
         .select("id, banned_until")
-        .ilike("email", email)
+        .ilike("email", emailPattern)
         .limit(1)
         .maybeSingle();
       if (result.error) throw new Error(`directory_lookup_failed:${result.error.code ?? "unknown"}`);
@@ -306,13 +308,20 @@ export async function handleHandoffRequest(req: Request): Promise<Response> {
       return json({ error: "server_error" }, 500);
     }
 
-    // 3) Grant the allowlisted role. Existing roles are preserved.
+    // 3) Grant the allowlisted role. Existing roles are preserved. In this app
+    // the admin screens and is_admin() check the `admin` role, so an explicitly
+    // chosen super admin receives that role too; the label must mean the same
+    // access it means for existing super admins.
+    const rolesToGrant =
+      role === "super_admin"
+        ? [
+            { user_id: userId, role: "super_admin" },
+            { user_id: userId, role: "admin" },
+          ]
+        : [{ user_id: userId, role }];
     const granted = await admin
       .from("user_roles")
-      .upsert(
-        { user_id: userId, role },
-        { onConflict: "user_id,role", ignoreDuplicates: true },
-      );
+      .upsert(rolesToGrant, { onConflict: "user_id,role", ignoreDuplicates: true });
     if (granted.error) {
       console.error("staff-handoff: role grant failed");
       return json({ error: "server_error" }, 500);

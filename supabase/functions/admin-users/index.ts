@@ -188,10 +188,11 @@ Deno.serve(async (req) => {
         // Tell the admin when this email already belongs to a client account,
         // because the allowlisted role will be added to it on first handoff.
         let clientAccount = false;
+        const directoryPattern = email.replace(/[\\%_]/g, (character) => `\\${character}`);
         const { data: directory } = await admin
           .from("workspace_member_directory")
           .select("id")
-          .ilike("email", email)
+          .ilike("email", directoryPattern)
           .limit(1)
           .maybeSingle();
         if (directory?.id) {

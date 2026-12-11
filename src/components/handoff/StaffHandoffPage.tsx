@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, Loader2, ShieldCheck } from "lucide-react";
 
-import { supabase } from "@/integrations/supabase/client";
 import { LogoOnDark } from "@/components/branding/Logo";
 
 type Phase = "working" | "error";
@@ -90,6 +89,10 @@ export default function StaffHandoffPage() {
 
     (async () => {
       try {
+        // The shared client reads localStorage when it initialises, so it is
+        // loaded only here, in the browser. Importing it at module scope would
+        // break the static server render of this page.
+        const { supabase } = await import("@/integrations/supabase/client");
         const { data, error } = await supabase.functions.invoke("staff-handoff", {
           body: { token },
         });
