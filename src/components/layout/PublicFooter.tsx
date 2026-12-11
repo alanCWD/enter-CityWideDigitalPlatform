@@ -42,6 +42,7 @@ const footerLinks: Record<string, FooterLink[]> = {
     { label: "Facebook", href: "/guides#facebook" },
     { label: "Instagram", href: "/guides#instagram" },
     { label: "Products", href: "/guides#products" },
+    { label: "GoDaddy", href: "https://godaddy-delegate-portal.citywidedigital.ca/", external: true },
   ],
 };
 
