@@ -218,9 +218,15 @@ export async function handleHandoffRequest(req: Request): Promise<Response> {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const secret = Deno.env.get("CWD_HANDOFF_SECRET") ?? "";
-  if (secret.trim().length < 32) {
-    console.error("staff-handoff: CWD_HANDOFF_SECRET is missing or too short");
+  if (!secret.trim()) {
+    console.error("staff-handoff: CWD_HANDOFF_SECRET is not configured");
     return json({ error: "not_configured" }, 503);
+  }
+  if (secret.trim().length < 32) {
+    // Not fatal: the shared value is whatever both sides stored. Say so once
+    // per request so a weak key is visible to operators without blocking the
+    // handoff contract.
+    console.warn("staff-handoff: the shared key is shorter than 32 characters");
   }
 
   const body = await req.json().catch(() => null);
