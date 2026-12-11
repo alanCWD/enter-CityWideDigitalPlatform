@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Loader2,
@@ -10,6 +10,8 @@ import {
   AlertCircle,
   CheckCircle2,
   RefreshCw,
+  ShieldCheck,
+  Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase, SUPABASE_URL } from "@/integrations/supabase/client";
@@ -24,6 +26,15 @@ interface ManagedUser {
   created_at: string;
   last_sign_in_at: string | null;
   roles: AppRole[];
+}
+
+type HandoffRole = "agency_staff" | "super_admin";
+
+interface HandoffEntry {
+  email: string;
+  role: HandoffRole;
+  active: boolean;
+  created_at: string;
 }
 
 const ROLE_META: Record<AppRole, { icon: typeof Shield; color: string; label: string }> = {
@@ -65,6 +76,11 @@ export function AdminUsers() {
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   const [bootstrapAttempted, setBootstrapAttempted] = useState(false);
+  const [handoff, setHandoff] = useState<HandoffEntry[]>([]);
+  const [handoffLoading, setHandoffLoading] = useState(true);
+  const [handoffEmail, setHandoffEmail] = useState("");
+  const [handoffRole, setHandoffRole] = useState<HandoffRole>("agency_staff");
+  const [handoffBusy, setHandoffBusy] = useState<string | null>(null);
 
   const callApi = useCallback(
     async (body: Record<string, unknown>) => {
@@ -95,6 +111,18 @@ export function AdminUsers() {
     setLoading(false);
   }, [callApi]);
 
+  const loadHandoff = useCallback(async () => {
+    setHandoffLoading(true);
+    const data = await callApi({ action: "handoffList" });
+    if (data.error) {
+      setToast({ msg: data.error, type: "error" });
+      setHandoff([]);
+    } else {
+      setHandoff((data.entries ?? []) as HandoffEntry[]);
+    }
+    setHandoffLoading(false);
+  }, [callApi]);
+
   // Redirect if not signed in
   useEffect(() => {
     if (!authLoading && !user) {
@@ -107,6 +135,7 @@ export function AdminUsers() {
     if (authLoading || roleLoading || !user) return;
     if (isAdmin) {
       loadUsers();
+      void loadHandoff();
       return;
     }
     if (bootstrapAttempted) return;
@@ -124,7 +153,7 @@ export function AdminUsers() {
         await reloadRoles();
       }
     })();
-  }, [authLoading, roleLoading, user, isAdmin, bootstrapAttempted, reloadRoles, loadUsers]);
+  }, [authLoading, roleLoading, user, isAdmin, bootstrapAttempted, reloadRoles, loadUsers, loadHandoff]);
 
   const toggleRole = async (userId: string, role: AppRole, currentlyHas: boolean) => {
     setBusyUserId(userId);
@@ -150,6 +179,39 @@ export function AdminUsers() {
       await loadUsers();
     }
     setBusyUserId(null);
+  };
+
+  const addHandoff = async (event: FormEvent) => {
+    event.preventDefault();
+    const email = handoffEmail.trim().toLowerCase();
+    if (!email) return;
+    setHandoffBusy(email);
+    const data = await callApi({ action: "handoffAdd", email, role: handoffRole });
+    if (data.error) {
+      setToast({ msg: data.error, type: "error" });
+    } else {
+      setHandoffEmail("");
+      setToast({
+        msg: data.clientAccount
+          ? "Handoff enabled. Note: this account also has client access."
+          : "Dashboard handoff enabled",
+        type: "success",
+      });
+      await loadHandoff();
+    }
+    setHandoffBusy(null);
+  };
+
+  const setHandoffActive = async (email: string, active: boolean) => {
+    setHandoffBusy(email);
+    const data = await callApi({ action: "handoffSetActive", email, active });
+    if (data.error) {
+      setToast({ msg: data.error, type: "error" });
+    } else {
+      setToast({ msg: active ? "Handoff access restored" : "Handoff access revoked", type: "success" });
+      await loadHandoff();
+    }
+    setHandoffBusy(null);
   };
 
   if (authLoading || roleLoading) {
@@ -303,6 +365,118 @@ export function AdminUsers() {
             </table>
           </div>
         )}
+
+        <div className="bg-[#111E33] rounded-2xl border border-white/8 p-5">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#0078D7]/15 border border-[#0078D7]/30 flex items-center justify-center flex-shrink-0">
+              <ShieldCheck className="w-4 h-4 text-[#49A7FF]" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-[#EEF1FA]">Dashboard handoff</h3>
+              <p className="mt-1 text-[11px] leading-relaxed text-[rgba(238,241,250,0.55)]">
+                Emails allowed to sign in from the CityWide dashboard. A first handoff creates
+                the staff account if it does not exist yet; no password is created.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={addHandoff} className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_170px_auto]">
+            <label className="sr-only" htmlFor="handoff-email">Staff email</label>
+            <input
+              id="handoff-email"
+              type="email"
+              required
+              value={handoffEmail}
+              onChange={(event) => setHandoffEmail(event.target.value)}
+              placeholder="staff@citywidedigital.ca"
+              className="w-full bg-[#0A1120] border border-white/10 rounded-lg px-3 py-2 text-xs text-[#EEF1FA] placeholder:text-[rgba(238,241,250,0.3)] focus:outline-none focus:border-[#0078D7]"
+            />
+            <label className="sr-only" htmlFor="handoff-role">Role granted on first handoff</label>
+            <select
+              id="handoff-role"
+              value={handoffRole}
+              onChange={(event) => setHandoffRole(event.target.value as HandoffRole)}
+              className="w-full bg-[#0A1120] border border-white/10 rounded-lg px-3 py-2 text-xs text-[#EEF1FA] focus:outline-none focus:border-[#0078D7]"
+            >
+              <option value="agency_staff">Agency staff</option>
+              <option value="super_admin">Super admin</option>
+            </select>
+            <button
+              type="submit"
+              disabled={handoffBusy !== null || !handoffEmail.trim()}
+              className={cn(
+                "flex items-center justify-center gap-1.5 rounded-lg bg-[#0078D7] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#0068BD]",
+                (handoffBusy !== null || !handoffEmail.trim()) && "opacity-50 cursor-not-allowed",
+              )}
+            >
+              {handoffBusy === handoffEmail.trim().toLowerCase() ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Plus className="w-3.5 h-3.5" />
+              )}
+              Allow
+            </button>
+          </form>
+          <p className="mt-2 text-[10px] leading-relaxed text-[rgba(238,241,250,0.4)]">
+            Adding an email that already belongs to a client account gives that person agency
+            access on their next handoff.
+          </p>
+
+          {handoffLoading ? (
+            <div className="mt-4 flex items-center gap-2 text-[11px] text-[rgba(238,241,250,0.4)]">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading handoff access…
+            </div>
+          ) : handoff.length === 0 ? (
+            <p className="mt-4 rounded-xl border border-white/8 bg-white/2 px-3 py-3 text-[11px] text-[rgba(238,241,250,0.45)]">
+              No emails are allowed for dashboard handoff yet.
+            </p>
+          ) : (
+            <ul className="mt-4 rounded-xl border border-white/8 divide-y divide-white/5 overflow-hidden">
+              {handoff.map((entry) => {
+                const busy = handoffBusy === entry.email;
+                return (
+                  <li key={entry.email} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-[#EEF1FA]">{entry.email}</p>
+                      <p className="mt-0.5 text-[10px] text-[rgba(238,241,250,0.4)]">
+                        {entry.role === "super_admin" ? "Super admin" : "Agency staff"} · added{" "}
+                        {formatDate(entry.created_at)}
+                      </p>
+                    </div>
+                    <span
+                      className={cn(
+                        "text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border",
+                        entry.active
+                          ? "text-[#22C55E] bg-[#22C55E]/15 border-[#22C55E]/30"
+                          : "text-[rgba(238,241,250,0.45)] bg-white/5 border-white/10",
+                      )}
+                    >
+                      {entry.active ? "Allowed" : "Revoked"}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setHandoffActive(entry.email, !entry.active)}
+                      className={cn(
+                        "text-[10px] font-bold px-2.5 py-1 rounded-lg border transition-colors",
+                        entry.active
+                          ? "text-red-400 border-red-400/30 bg-red-400/5 hover:bg-red-400/10"
+                          : "text-[#22C55E] border-[#22C55E]/30 bg-[#22C55E]/5 hover:bg-[#22C55E]/10",
+                        busy && "opacity-50 cursor-not-allowed",
+                      )}
+                    >
+                      {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : entry.active ? "Revoke" : "Allow"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="mt-3 text-[10px] leading-relaxed text-[rgba(238,241,250,0.35)]">
+            Revoking stops new handoffs only. Existing sessions and the person's account and
+            roles are unchanged.
+          </p>
+        </div>
 
         <p className="text-[10px] text-[rgba(238,241,250,0.35)]">
           Click any role badge to grant or revoke. The system blocks removing the last admin.

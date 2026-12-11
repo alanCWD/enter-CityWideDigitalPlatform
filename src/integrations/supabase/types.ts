@@ -4600,6 +4600,37 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_handoff_allowlist: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          email: string
+          role: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          email: string
+          role?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_handoff_allowlist_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "workspace_member_directory"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stripe_sync_state: {
         Row: {
           id: boolean
@@ -5115,7 +5146,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_10_15: {
+      messages_2026_12_06: {
         Row: {
           event: string | null
           extension: string
@@ -5148,7 +5179,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_10_17: {
+      messages_2026_12_07: {
         Row: {
           event: string | null
           extension: string
@@ -5181,7 +5212,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_10_18: {
+      messages_2026_12_08: {
         Row: {
           event: string | null
           extension: string
@@ -5214,7 +5245,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_10_19: {
+      messages_2026_12_09: {
         Row: {
           event: string | null
           extension: string
@@ -5247,40 +5278,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_10_20: {
-        Row: {
-          event: string | null
-          extension: string
-          id: string
-          inserted_at: string
-          payload: Json | null
-          private: boolean | null
-          topic: string
-          updated_at: string
-        }
-        Insert: {
-          event?: string | null
-          extension: string
-          id?: string
-          inserted_at?: string
-          payload?: Json | null
-          private?: boolean | null
-          topic: string
-          updated_at?: string
-        }
-        Update: {
-          event?: string | null
-          extension?: string
-          id?: string
-          inserted_at?: string
-          payload?: Json | null
-          private?: boolean | null
-          topic?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      messages_2026_10_21: {
+      messages_2026_12_10: {
         Row: {
           event: string | null
           extension: string

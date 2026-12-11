@@ -44,6 +44,14 @@ export const routes = [
     priority: 0.1,
   },
   {
+    id: "handoff",
+    name: "Staff handoff sign-in",
+    path: "/handoff",
+    indexing: "noindex",
+    changeFrequency: "yearly",
+    priority: 0.1,
+  },
+  {
     id: "about",
     name: "About",
     path: "/about",

@@ -156,6 +156,74 @@ Deno.serve(async (req) => {
         return json({ success: true });
       }
 
+      // ── Dashboard handoff allowlist ─────────────────────────────────────
+      // Only this admin-gated function writes the allowlist. The staff-handoff
+      // receiver reads it with the service role to authorize a handoff.
+      case "handoffList": {
+        const { data: entries, error } = await admin
+          .from("staff_handoff_allowlist")
+          .select("email, role, active, created_at")
+          .order("active", { ascending: false })
+          .order("email", { ascending: true });
+        if (error) return json({ error: error.message }, 500);
+        return json({ entries: entries ?? [] });
+      }
+
+      case "handoffAdd": {
+        const email = String(body.email ?? "").trim().toLowerCase();
+        if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return json({ error: "a valid email is required" }, 400);
+        }
+        const role = body.role === "super_admin" ? "super_admin" : body.role === "agency_staff" ? "agency_staff" : null;
+        if (!role) return json({ error: "invalid handoff role" }, 400);
+
+        const { error } = await admin
+          .from("staff_handoff_allowlist")
+          .upsert(
+            { email, role, active: true, created_by: callerId },
+            { onConflict: "email" },
+          );
+        if (error) return json({ error: error.message }, 500);
+
+        // Tell the admin when this email already belongs to a client account,
+        // because the allowlisted role will be added to it on first handoff.
+        let clientAccount = false;
+        const { data: directory } = await admin
+          .from("workspace_member_directory")
+          .select("id")
+          .ilike("email", email)
+          .limit(1)
+          .maybeSingle();
+        if (directory?.id) {
+          const { data: roles } = await admin
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", directory.id);
+          clientAccount = (roles ?? []).some((row) =>
+            ["client", "client_admin", "client_user"].includes(String(row.role)),
+          );
+        }
+
+        return json({ success: true, clientAccount });
+      }
+
+      case "handoffSetActive": {
+        const email = String(body.email ?? "").trim().toLowerCase();
+        const active = body.active;
+        if (!email) return json({ error: "email required" }, 400);
+        if (typeof active !== "boolean") return json({ error: "active boolean required" }, 400);
+
+        const { data: updated, error } = await admin
+          .from("staff_handoff_allowlist")
+          .update({ active })
+          .eq("email", email)
+          .select("email, active")
+          .maybeSingle();
+        if (error) return json({ error: error.message }, 500);
+        if (!updated) return json({ error: "That email is not on the allowlist" }, 404);
+        return json({ success: true, email: updated.email, active: updated.active });
+      }
+
       default:
         return json({ error: "Unknown action" }, 400);
     }

@@ -1,0 +1,40 @@
+-- Staff handoff allowlist.
+create table if not exists public.staff_handoff_allowlist (
+  email text primary key
+    check (
+      email = lower(btrim(email))
+      and position('@' in email) > 1
+      and length(email) <= 254
+    ),
+  role text not null default 'agency_staff'
+    check (role in ('agency_staff', 'super_admin')),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  created_by uuid references auth.users(id) on delete set null
+);
+
+comment on table public.staff_handoff_allowlist is
+  'Emails permitted to exchange a signed CityWide dashboard handoff token for a staff session. Managed by admins through the admin-users backend function.';
+
+alter table public.staff_handoff_allowlist enable row level security;
+
+drop policy if exists "admins read handoff allowlist" on public.staff_handoff_allowlist;
+create policy "admins read handoff allowlist"
+  on public.staff_handoff_allowlist for select
+  to authenticated
+  using (is_admin());
+
+grant select on public.staff_handoff_allowlist to authenticated;
+revoke insert, update, delete on public.staff_handoff_allowlist from anon, authenticated;
+
+insert into public.staff_handoff_allowlist (email, role)
+select
+  lower(btrim(u.email)),
+  case when bool_or(ur.role in ('super_admin', 'admin')) then 'super_admin' else 'agency_staff' end
+from auth.users u
+join public.user_roles ur on ur.user_id = u.id
+where ur.role in ('super_admin', 'admin', 'agency', 'agency_staff')
+  and u.email is not null
+  and btrim(u.email) <> ''
+group by lower(btrim(u.email))
+on conflict (email) do nothing;

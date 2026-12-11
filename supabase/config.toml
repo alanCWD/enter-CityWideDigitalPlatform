@@ -60,6 +60,13 @@ verify_jwt = false
 [functions.recorder-sync]
 verify_jwt = false
 
+# Staff handoff receiver. The CityWide dashboard signs a short-lived HS256 token
+# with CWD_HANDOFF_SECRET; this function verifies the token and the staff
+# allowlist itself, so the gateway user-session check is off. The platform still
+# requires an Authorization header, which the browser supplies as the anon key.
+[functions.staff-handoff]
+verify_jwt = false
+
 # Password endpoints. Declared explicitly so the platform manages them as
 # versioned functions rather than default stubs.
 [functions.cw-secure-reset]

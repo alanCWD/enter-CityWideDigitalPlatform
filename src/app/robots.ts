@@ -14,6 +14,7 @@ const PRIVATE_PATHS = [
   "/portal",
   "/admin",
   "/builder",
+  "/handoff",
   "/gbp$",
   "/gbp/",
   "/qbo/",
