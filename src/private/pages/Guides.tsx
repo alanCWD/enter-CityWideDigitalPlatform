@@ -153,6 +153,34 @@ const sections: GuideSection[] = [
         description:
           "Turn an existing Facebook business page into a real, searchable website that refreshes daily and checks itself against your Google listing.",
       },
+      {
+        title: "DNS Health Checker",
+        href: "https://domain-dns-health-checker.citywidedigital.ca/",
+        kicker: "Product · Domain health",
+        description:
+          "A free, read-only check of a domain's public DNS — delegation, address records, email, SPF, DMARC, CAA and DNSSEC — with the evidence and the fix.",
+      },
+      {
+        title: "Website Security Check",
+        href: "https://website-security.citywidedigital.ca/",
+        kicker: "Product · Website security",
+        description:
+          "A free, read-only check of homepage security: the headers it sends, whether HTTPS is enforced, and risky files left exposed once ownership is confirmed.",
+      },
+      {
+        title: "Online Health Report",
+        href: "https://online-health.citywidedigital.ca/",
+        kicker: "Product · Online health",
+        description:
+          "A live, plain-English snapshot of a website, Google Business Profile, speed, search visibility, listings and operations — and what CityWide is improving.",
+      },
+      {
+        title: "Verified Business Identity",
+        href: "https://verified-business.citywidedigital.ca/",
+        kicker: "Product · Verified identity",
+        description:
+          "One canonical record for a business's name, hours, address and category — signed by CityWide and verifiable by anyone with the link.",
+      },
     ],
   },
 ];
