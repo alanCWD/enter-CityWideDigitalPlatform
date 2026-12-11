@@ -236,10 +236,10 @@ export default function Services() {
   return (
     <PublicLayout variant="glass">
       <GlassHero
-        kicker="02 / Products & Services"
+        kicker="02 / Services & Technologies"
         scene
         title="Every tool your business needs online"
-        lede="Purpose-built tools that work better together. Use separately or bundle for complete digital coverage."
+        lede="Purpose-built technologies that work better together. Try the free tools and choose the plan for more complete digital coverage."
       >
         <Link href="/pricing#start-trial" className="gp-btn">
           Start free trial
@@ -263,7 +263,7 @@ export default function Services() {
               {indexedServices.map((service, index) => (
                 <Link
                   key={service.id}
-                  href={`/services#${service.id}`}
+                  href={`/products#${service.id}`}
                   className={`gp-panel gp-panel--hover gp-service-card${service.app || service.accentRgb ? " gp-panel--app" : ""}`}
                   style={serviceAccentStyle(service)}
                 >

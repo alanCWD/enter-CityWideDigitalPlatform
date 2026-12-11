@@ -104,14 +104,14 @@ Always these eight products, in this order, each with an icon in front of the la
 
 | Label | Link | Icon | Accent |
 | --- | --- | --- | --- |
-| Google Synced Website | `/services#website-builder` | Globe | `#a8d3ff` |
-| Listing Sync Pro | `/services#listing-manager` | Map pin | `#8fe1d4` |
-| Social Sync Pro | `/services#social-sync` | Share | `#f5b6dc` |
-| Business Online Health | `/services#online-health` | Activity | `#b5f3cf` |
-| Google Coach | `/services#google-coach` | Graduation cap | `#e1cbff` |
-| Inbox Pro | `/services#inbox-pro` | Inbox | `#ffd0ad` |
-| Review Engine | `/services#video-reviews` | Video | `#ffc4bc` |
-| Creator Campaigns | `/services#creator-campaigns` | Megaphone | `#ffe6a2` |
+| Google Synced Website | `/products#website-builder` | Globe | `#a8d3ff` |
+| Listing Sync Pro | `/products#listing-manager` | Map pin | `#8fe1d4` |
+| Social Sync Pro | `/products#social-sync` | Share | `#f5b6dc` |
+| Business Online Health | `/products#online-health` | Activity | `#b5f3cf` |
+| Google Coach | `/products#google-coach` | Graduation cap | `#e1cbff` |
+| Inbox Pro | `/products#inbox-pro` | Inbox | `#ffd0ad` |
+| Review Engine | `/products#video-reviews` | Video | `#ffc4bc` |
+| Creator Campaigns | `/products#creator-campaigns` | Megaphone | `#ffe6a2` |
 
 React classes: `footer-product` equivalent is the `footerLinks` entry with `icon` and `iconClass`. Static pages use `<a class="footer-product">` plus one of the icon classes: `website`, `listing`, `social-product`, `health`, `coach`, `inbox-pro`, `review`, `creator`. The visual size is 16px static / `h-4 w-4` React.
 

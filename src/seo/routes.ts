@@ -23,8 +23,8 @@ export const routes = [
   },
   {
     id: "services",
-    name: "Services",
-    path: "/services",
+    name: "Products",
+    path: "/products",
     changeFrequency: "monthly",
     priority: 0.9,
   },

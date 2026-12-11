@@ -7,7 +7,7 @@ import { ProfileMenu } from "@/components/layout/ProfileMenu";
 import { LogoOnDark } from "@/components/branding/Logo";
 
 const navLinks = [
-  { label: "Services", href: "/services" },
+  { label: "Products", href: "/products" },
   { label: "Pricing", href: "/pricing" },
   { label: "About", href: "/about" },
   { label: "Crew", href: "/crew" },

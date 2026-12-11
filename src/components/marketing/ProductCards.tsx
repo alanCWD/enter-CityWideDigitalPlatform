@@ -12,7 +12,7 @@ const products = [
     badge: "Most Popular",
     featured: true,
     description: "GMB-integrated, niche-specific, SEO-ready website that updates automatically when your Google profile changes.",
-    href: "/services#website-builder",
+    href: "/products#website-builder",
   },
   {
     icon: Share2,
@@ -22,7 +22,7 @@ const products = [
     badge: null,
     featured: false,
     description: "One Google post becomes four social posts. Facebook, Instagram, X, and LinkedIn — all at once, automatically.",
-    href: "/services#social-sync",
+    href: "/products#social-sync",
   },
   {
     icon: MapPin,
@@ -32,7 +32,7 @@ const products = [
     badge: null,
     featured: false,
     description: "Sync and protect your business info across 40+ directories including Yelp, Apple Maps, and Bing Places.",
-    href: "/services#listing-manager",
+    href: "/products#listing-manager",
   },
   {
     icon: Video,
@@ -42,7 +42,7 @@ const products = [
     badge: null,
     featured: false,
     description: "Collect customer testimonials via SMS/email. Approved reviews auto-embed on your site's testimonials page.",
-    href: "/services#video-reviews",
+    href: "/products#video-reviews",
   },
   {
     icon: Settings,
@@ -52,7 +52,7 @@ const products = [
     badge: "Add-On",
     featured: false,
     description: "Chat with our AI assistant to request any website change — photos, copy, sections, or integrations.",
-    href: "/services#site-concierge",
+    href: "/products#site-concierge",
   },
 ];
 
