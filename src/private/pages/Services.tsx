@@ -263,7 +263,7 @@ export default function Services() {
               {indexedServices.map((service, index) => (
                 <Link
                   key={service.id}
-                  href={`/products#${service.id}`}
+                  href={`/services#${service.id}`}
                   className={`gp-panel gp-panel--hover gp-service-card${service.app || service.accentRgb ? " gp-panel--app" : ""}`}
                   style={serviceAccentStyle(service)}
                 >

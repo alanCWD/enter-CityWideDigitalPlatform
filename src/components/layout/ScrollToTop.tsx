@@ -24,7 +24,7 @@ function scrollToSection(hash: string) {
 
 /**
  * Every route change opens the destination page at its top. Links that point at
- * a section (e.g. /products#social-sync) scroll to that section instead, also
+ * a section (e.g. /services#social-sync) scroll to that section instead, also
  * when only the hash changes while already on the page.
  */
 export function ScrollToTop() {

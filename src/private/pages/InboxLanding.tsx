@@ -24,8 +24,8 @@ export default function InboxLanding() {
       <section className="gp-section">
         <div className="gp-shell">
           <article className="gp-panel gp-article mx-auto max-w-[760px] px-6 py-10 md:px-10 md:py-12">
-            <Link href="/products" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-12 transition-colors group">
-              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" /> Back to products
+            <Link href="/services" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-12 transition-colors group">
+              <ArrowLeft className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" /> Back to services
             </Link>
             <div className="space-y-10">
               <p className="text-lg text-muted-foreground leading-relaxed">Customer conversations can arrive across different channels. Inbox brings the conversations available from your connected accounts into your CityWide dashboard, giving you a central place to read messages and respond.</p>
