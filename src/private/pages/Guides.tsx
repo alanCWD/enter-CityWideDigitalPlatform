@@ -226,7 +226,7 @@ export default function Guides() {
       <GlassHero
         kicker="CityWide Digital · Guides"
         title="Guides to the latest updates to Google, Meta and AI browsers"
-        lede="Answers and updates on the latest shifts on Google Business Profile management, local search, AI search and the tools that run alongside them."
+        lede="Answers and updates on the latest shifts on Google Business Profile management, local search, AI search and the CityWide Digital tools and products that run alongside them."
       >
         <span className="gp-kicker">Policy Updates &amp; CityWide Digital Commentary</span>
       </GlassHero>
