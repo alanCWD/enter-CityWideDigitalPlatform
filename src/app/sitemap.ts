@@ -1,32 +1,22 @@
-// Static exports keep build-time registry entries. Server mode enumerates only
-// explicitly wired public sources at request time; neither implies full discovery.
+// Static export: /sitemap.xml is generated at build time from the registered
+// public routes. It must not touch request-time APIs (headers/cookies); a
+// static export that sees them can fail to emit the route, leaving Search
+// Console without a valid sitemap.
+//
+// URLs come from the canonical page records (resolvePage), so the listed set
+// is exactly the indexable public routes: noindex routes, private areas and
+// their prefixes never appear here.
 
 import type { MetadataRoute } from "next";
-import { headers } from "next/headers";
-import { resolveContext, siteIndexable } from "@/seo/config";
-import { collectPublicSitemap } from "@/seo/public-sitemap";
+import { resolveContext } from "@/seo/config";
 import { allRoutes, routeEntries } from "@/seo/registry";
-import { localizedPublicPatterns } from "@/seo/public-route-policy";
 import { resolvePage } from "@/seo/resolve";
 
 export const revalidate = false;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const server = process.env.ENTER_RENDER_DEPLOYMENT === "server";
-  if (server) await headers();
   const ctx = resolveContext();
   if (!ctx.origin) return [];
-  if (server) {
-    const result = await collectPublicSitemap({
-      patternsFor: route => localizedPublicPatterns(route, ctx),
-      routes: allRoutes(), origin: ctx.origin, indexable: siteIndexable(ctx), policy: ctx.renderPolicy,
-      urlsFor: (route, entry) => ctx.languages.flatMap((lang) => {
-        const page = resolvePage(ctx, route, lang, entry.params);
-        return page.indexing === "index" && page.url ? [{ url: page.url, lastModified: entry.lastModified, changeFrequency: route.changeFrequency, priority: route.priority, alternates: { languages: page.alternates } }] : [];
-      }),
-    });
-    return result.items;
-  }
 
   const items: MetadataRoute.Sitemap = [];
   for (const route of allRoutes()) {
@@ -34,12 +24,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       for (const lang of ctx.languages) {
         const page = resolvePage(ctx, route, lang, entry.params);
         if (page.indexing !== "index" || !page.url) continue;
+        // Only declare language alternates when the page actually has them.
+        const alternates = Object.keys(page.alternates).length
+          ? { languages: page.alternates }
+          : undefined;
         items.push({
           url: page.url,
           lastModified: entry.lastModified,
           changeFrequency: route.changeFrequency,
           priority: route.priority,
-          alternates: { languages: page.alternates },
+          ...(alternates ? { alternates } : {}),
         });
       }
     }
