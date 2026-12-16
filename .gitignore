@@ -30,3 +30,4 @@ dist/
 reports/
 .test-runtime/
 public/portal/
+next-env.d.ts

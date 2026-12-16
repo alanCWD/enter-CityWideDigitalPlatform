@@ -21,6 +21,9 @@ export const metadata: Metadata = {
     "CityWide Digital connects your Google Business Profile to a live website, all your social channels, and every major directory — automatically.",
   applicationName: "CityWide Digital",
   authors: [{ name: "CityWide Digital" }],
+  verification: {
+    google: "Kd6mmxRAITN6kdywW_k0JZoDuJU7xYq7KGKT9h19M7k",
+  },
   // Official CityWide lockup. The /icons paths are new, so a browser or CDN
   // cache holding the old template glyph cannot mask the fix.
   icons: {
