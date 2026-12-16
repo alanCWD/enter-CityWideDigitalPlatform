@@ -6,8 +6,27 @@
 import type { MetadataRoute } from "next";
 import { AI_CRAWLERS } from "@/seo/ai-crawlers";
 import { resolveContext, siteIndexable } from "@/seo/config";
+import { PLATFORM_PUBLISH_SUFFIX, normalizeOrigin } from "../../enter/lib/site-env.mjs";
 
 export const dynamic = "force-static";
+
+/**
+ * Host the published site answers on. Search Console validates a declared
+ * sitemap against the host the robots file was published on: an injected
+ * primary domain wins; otherwise a production build is served on Enter's own
+ * publish host, so the declaration must use that host too.
+ */
+function publishedOrigin(fallback: string | null): string | null {
+  const injected = normalizeOrigin(process.env.ENTER_SITE_ORIGIN);
+  if (injected) return injected;
+  // `pnpm seo:verify` builds are local checks, never published.
+  if (process.env.ENTER_SEO_VERIFY === "1") return fallback;
+  const project = String(process.env.CLOUDFLARE_PROJECT_NAME || "").trim().toLowerCase();
+  if (process.env.ENTER_SITE_ENV === "production" && /^[a-z0-9-]+$/.test(project)) {
+    return `https://${project}.${PLATFORM_PUBLISH_SUFFIX}`;
+  }
+  return fallback;
+}
 
 const PRIVATE_PATHS = [
   "/dashboard",
@@ -35,6 +54,7 @@ export default function robots(): MetadataRoute.Robots {
   const policy = (allowed: boolean, disallow: string[] = []) =>
     allowed ? { allow: "/", disallow } : { disallow: "/" };
 
+  const siteOrigin = publishedOrigin(ctx.origin);
   return {
     rules: [
       { userAgent: [...AI_CRAWLERS.training], ...policy(ctx.config.ai.ai_train, PRIVATE_PATHS) },
@@ -42,6 +62,6 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: [...AI_CRAWLERS.user], ...policy(ctx.config.ai.ai_input, PRIVATE_PATHS) },
       { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
     ],
-    sitemap: `${ctx.origin}/sitemap.xml`,
+    sitemap: siteOrigin ? `${siteOrigin}/sitemap.xml` : undefined,
   };
 }
