@@ -66,6 +66,7 @@ export default function Footer({ variant = "default" }: FooterProps) {
           <div className="lg:col-span-2">
             <Link href="/" className="flex items-center mb-4" aria-label="CityWide Digital — home">
               <LogoOnDark size={capsule ? "sm" : "md"} loading="lazy" />
+              <span className="sr-only">CityWide Digital — home</span>
             </Link>
             <p
               className={cn(
@@ -168,6 +169,7 @@ export default function Footer({ variant = "default" }: FooterProps) {
                 )}
               >
                 <Icon className="w-3.5 h-3.5" />
+                <span className="sr-only">CityWide Digital on {label}</span>
               </a>
             ))}
           </div>

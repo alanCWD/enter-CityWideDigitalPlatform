@@ -96,6 +96,7 @@ export default function AskAboutCityWide({ variant = "default", className }: Ask
                 draggable={false}
                 className="h-[17px] w-auto max-w-[17px] object-contain opacity-70 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100"
               />
+              <span className="sr-only">Ask {name} about CityWide Digital</span>
             </a>
             <span
               role="tooltip"

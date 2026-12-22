@@ -83,6 +83,7 @@ export default function Navbar({ variant = "default" }: NavbarProps) {
                 capsule ? "h-[35px]" : scrolled ? "h-[45px]" : "h-[60px]",
               )}
             />
+            <span className="sr-only">CityWide Digital — home</span>
           </Link>
 
           {/* Desktop Nav */}

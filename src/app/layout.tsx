@@ -10,7 +10,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { EnterPreviewInstrumentation } from "@/enter/preview-instrumentation";
 import { fallbackLng, getLanguageDirection } from "@/i18n/util";
 import { resolveContext } from "@/seo/config";
-import { organizationJsonLd, websiteJsonLd } from "@/seo/jsonld";
+import { organizationJsonLd } from "@/seo/jsonld";
 import { renderPolicyAllowsSeo } from "../../enter/lib/render-policy-values.mjs";
 import { defaultPageRobots } from "@/seo/site-indexable";
 
@@ -59,7 +59,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <EnterPreviewInstrumentation lang={lang} />
       </head>
       <body className="flex min-h-screen flex-col">
-        <JsonLd data={[websiteJsonLd(lang), organizationJsonLd(lang)]} />
+        <JsonLd data={organizationJsonLd(lang)} />
         {children}
       </body>
     </html>

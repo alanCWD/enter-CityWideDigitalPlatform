@@ -46,6 +46,21 @@ export function buildOrganizationJsonLd(ctx: ResolveContext, lang?: string): Jso
     url: ctx.origin,
     ...(logo ? { logo } : {}),
     ...(sameAs?.length ? { sameAs } : {}),
+    contactPoint: [
+      {
+        "@type": "ContactPoint",
+        contactType: "customer service",
+        email: "alan@citywidedigital.ca",
+        telephone: "+1-250-882-7378",
+        areaServed: "CA",
+        availableLanguage: ["en", "en-CA"],
+      },
+    ],
+    address: {
+      "@type": "PostalAddress",
+      addressRegion: "British Columbia",
+      addressCountry: "CA",
+    },
   };
 }
 
