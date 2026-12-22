@@ -442,20 +442,20 @@ export function CapsuleHero() {
         {/* Copy layers */}
         <div className="cap-copy">
           <div className="cap-intro" style={{ opacity: "var(--intro-opacity)" }}>
-            <span className="cap-eyebrow">01 / The capsule</span>
+            <span className="cap-eyebrow">01 / The capsule.</span>
             <h1>
-              Your Business Website
+              Your Business Website.
               <br />
               Runs <span>Itself Online.</span>
             </h1>
             <div className="cap-powered">
-              <span className="cap-eyebrow cap-powered__label">Powered by</span>
+              <span className="cap-eyebrow cap-powered__label">Powered by</span>{" "}
               <GoogleMark className="h-4 w-4" />
-              <span className="sr-only">Google</span>
+              <span className="sr-only">Google.</span>
             </div>
             <p>
-              CityWide Digital connects your Google Business Profile to a live website, your social
-              channels and every major directory — automatically.
+              CityWide Digital links your Google Business Profile to a live site, your social
+              feeds and the main listing sites. It all updates for you.
             </p>
             <div className="cap-actions">
               <Link href="/pricing#start-trial" className="cap-btn">
@@ -468,25 +468,25 @@ export function CapsuleHero() {
           </div>
 
           <div className="cap-cabin" style={{ opacity: "var(--cabin-copy-opacity)" }}>
-            <span className="cap-eyebrow">02 / Inside the capsule</span>
+            <span className="cap-eyebrow">02 / Inside the capsule.</span>
             <h2>
-              Designed to run itself.
+              Built to run itself.
               <br />
-              <span>Built for discovery.</span>
+              <span>Made to be found.</span>
             </h2>
-            <p>Your listings, posts, reviews and website stay in sync while you get on with the work.</p>
+            <p>Your listings, posts, reviews and site stay in sync. You get on with the work.</p>
           </div>
 
           <div className="cap-space" style={{ opacity: "var(--space-copy-opacity)" }}>
-            <span className="cap-eyebrow">03 / Beyond the window</span>
+            <span className="cap-eyebrow">03 / Beyond the window.</span>
             <h2>
               A Live Website.
               <br />
               <span>A World of Signals.</span>
             </h2>
             <p>
-              Posted, synced, listing-accurate and reviewed — 4 social channels, 40+ directories,
-              reviews on autopilot, 24/7.
+              Posted, synced and kept up to date. Four social apps, 40+ listing sites and
+              reviews on autopilot, day and night.
             </p>
           </div>
         </div>
@@ -512,10 +512,10 @@ export function CapsuleHero() {
 
         <p className="sr-only" aria-live="polite">
           {failed
-            ? "The video could not load; the capsule is shown as still frames."
+            ? "The video did not load. Still frames are shown."
             : ready
-              ? "Experience ready."
-              : "Loading the capsule experience."}
+              ? "Ready."
+              : "Loading the capsule."}
         </p>
       </div>
     </section>

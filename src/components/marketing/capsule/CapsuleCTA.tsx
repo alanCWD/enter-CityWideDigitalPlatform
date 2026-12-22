@@ -20,7 +20,7 @@ export function CapsuleCTA() {
             id="capsule-cta-title"
             className="cap-display max-w-3xl text-[clamp(2rem,4.6vw,3.8rem)]"
           >
-            Ready to run your business online — on autopilot?
+            Ready to run your business online, hands-free?
           </h2>
           <p className="cap-lede mt-6 max-w-xl">
             Start your free 30-day trial today. No credit card required.

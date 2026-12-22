@@ -2,17 +2,17 @@ const steps = [
   {
     title: "Connect your Google Business Profile",
     description:
-      "We securely link your GMB account. All your business info, posts, menus and products flow into your CityWide Digital website automatically.",
+      "We link your GMB account with care. Your details, posts, menus and products flow to your CityWide Digital site for you.",
   },
   {
-    title: "Choose a template or a copy of your present site",
+    title: "Pick a template or a copy of your current site",
     description:
-      "Pick from restaurant, contractor, retail or other industry templates. Each is pre-configured with the exact GMB fields your customers care about.",
+      "Pick a restaurant, contractor, retail or other trade template. Each one comes set up with the GMB fields your clients care about.",
   },
   {
     title: "We launch and let it run",
     description:
-      "Your website goes live, your social channels stay active with your posts and updates, and your directory listings stay accurate — all without touching a single thing.",
+      "Your site goes live. Your social apps stay active with your posts, and your listing sites stay right. You do not have to touch a thing.",
   },
 ];
 

@@ -1,17 +1,17 @@
 const problems = [
-  "Your website hasn't been updated in months",
-  "Posting to social media takes hours every week — and posting on Google is an afterthought",
-  "Your business info is wrong on directories",
-  "Website visitors don't see all your reviews",
-  "Customers find outdated information online",
+  "Your website has not been updated in months.",
+  "Posting to social apps takes hours each week. Posting on Google is often last on the list.",
+  "Your firm's details are wrong on listing sites.",
+  "Your site visitors do not see all your reviews.",
+  "Clients find old details online.",
 ];
 
 const solutions = [
-  "Your website auto-updates from your Google Business Profile",
-  "One GMB post instantly publishes to all social platforms",
-  "All 40+ directories stay accurate and synced automatically",
-  "Reviews are collected and displayed on your site",
-  "Customers always find fresh, accurate information",
+  "Your site updates on its own from your Google Business Profile.",
+  "One GMB post goes out to all your social apps at once.",
+  "All 40+ listing sites stay right and in sync on their own.",
+  "Reviews are gathered and shown on your site.",
+  "Clients always find fresh, right details.",
 ];
 
 export function CapsuleProblem() {
@@ -22,7 +22,7 @@ export function CapsuleProblem() {
           <p className="cap-kicker">03 / The problem</p>
           <div>
             <h2 id="capsule-problem-title" className="cap-display text-[clamp(1.8rem,3.4vw,2.9rem)]">
-              Some small businesses are invisible online — and may not even know it.
+              Some small firms are hard to find online. They may not even know it.
             </h2>
 
             <div className="mt-12 grid gap-0 border-t border-white/10 md:grid-cols-2">

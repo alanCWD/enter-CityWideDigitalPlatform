@@ -1,33 +1,33 @@
 const capabilities = [
   {
-    title: "Auto-updating websites",
+    title: "Sites that update on their own",
     description:
-      "Your website syncs with Google Business Profile — menu, hours, posts and products update automatically.",
+      "Your site syncs with Google Business Profile. Menus, hours, posts and products update for you.",
   },
   {
     title: "One-click social sync",
     description:
-      "Post once on Google. It instantly publishes to the social profiles where your customers are.",
+      "Post once on Google. It goes out to the social apps your clients use.",
   },
   {
-    title: "Listing accuracy",
+    title: "Listings kept right",
     description:
-      "Your name, address and phone number are corrected and kept consistent across all major directories.",
+      "Your name, address and phone are fixed and kept the same on all the main listing sites.",
   },
   {
     title: "Review engine",
     description:
-      "Solicit testimonials via SMS or email. Approved reviews auto-embed on your testimonials page.",
+      "Ask for reviews by text or email. Approved ones show on your site for you.",
   },
   {
-    title: "Niche-specific templates",
+    title: "Templates made for your trade",
     description:
-      "Restaurant, contractor, retail and more — each template shows only what your customers need.",
+      "Restaurant, contractor, retail and more. Each one shows only what your clients need.",
   },
   {
-    title: "White-glove support",
+    title: "Hands-on support",
     description:
-      "Dedicated onboarding, monthly check-ins and a real human to call when you need help.",
+      "A real person helps you start, checks in each month and is there when you call.",
   },
 ];
 
@@ -39,11 +39,11 @@ export function CapsuleFeatures() {
           <p className="cap-kicker">04 / Everything included</p>
           <div>
             <h2 id="capsule-features-title" className="cap-display text-[clamp(1.8rem,3.4vw,2.9rem)]">
-              One platform. Every tool that matters.
+              One platform. Every tool that counts.
             </h2>
             <p className="cap-lede mt-5 max-w-xl">
-              Stop juggling separate tools. CityWide Digital runs your entire online presence from a
-              single dashboard — on your behalf.
+              Stop juggling tools. CityWide Digital runs your whole online presence from one
+              dashboard, for you.
             </p>
 
             <div className="mt-12 grid gap-x-12 gap-y-0 md:grid-cols-2">

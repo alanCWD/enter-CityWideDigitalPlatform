@@ -9,11 +9,11 @@ const tiers = [
     tagline: "Perfect for getting found online",
     featured: false,
     features: [
-      "GMB-synced webapp",
-      "Niche-specific template",
-      "Auto-updating content",
+      "GMB-synced web app",
+      "Trade-specific template",
+      "Content that updates on its own",
       "Custom domain support",
-      "Social Sync — GBP + 2 platforms",
+      "Social Sync — GBP + 2 apps",
       "Advanced SEO",
     ],
     note: null,
@@ -23,18 +23,18 @@ const tiers = [
     planKey: "growth",
     price: "$397",
     period: "/mo",
-    tagline: "Most popular — everything you need",
+    tagline: "Most popular — all you need",
     featured: true,
     features: [
-      "Everything in Starter",
-      "Social Sync — Synced social posting on GBP + 3 platforms",
-      "40+ directory listings",
-      "Monthly performance report",
-      "Priority support",
+      "All that is in Starter",
+      "Social Sync — posts on GBP + 3 apps",
+      "40+ listing sites",
+      "Monthly results report",
+      "Fast support",
     ],
     note: {
-      lead: "Optional webapp refresh every 2 years *",
-      footnote: "* requires updated customer supplied imagery and textual content.",
+      lead: "Extra web app refresh every 2 years *",
+      footnote: "* needs new photos and text from you.",
     },
   },
   {
@@ -42,11 +42,11 @@ const tiers = [
     planKey: "pro",
     price: "$597",
     period: "/mo",
-    tagline: "Maximum presence, zero effort",
+    tagline: "Full presence, zero effort",
     featured: false,
     features: [
-      "Everything in Growth",
-      "Social Sync — up to 10 platforms",
+      "All that is in Growth",
+      "Social Sync — up to 10 apps",
       "Review Engine",
       "Google Search Coach",
       "Inbox Pro",
@@ -64,7 +64,7 @@ export function CapsulePricing() {
           <p className="cap-kicker">06 / Plans</p>
           <div>
             <h2 id="capsule-pricing-title" className="cap-display text-[clamp(1.8rem,3.4vw,2.9rem)]">
-              Transparent plans. No surprises.
+              Clear plans. No surprises.
             </h2>
             <p className="cap-lede mt-5 max-w-xl">
               Start with a 30-day free trial. Cancel anytime. No setup fees.
@@ -131,7 +131,7 @@ export function CapsulePricing() {
 
             <div className="mt-8">
               <Link href="/pricing" className="cap-link cap-mono text-[0.625rem]">
-                See full feature comparison →
+                See the full feature list →
               </Link>
             </div>
           </div>

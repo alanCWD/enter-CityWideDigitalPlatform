@@ -169,6 +169,7 @@ export default function Navbar({ variant = "default" }: NavbarProps) {
 
       {/* Mobile Drawer */}
       <div
+        aria-hidden={!mobileOpen}
         className={cn(
           "fixed inset-0 z-40 md:hidden transition-opacity duration-220",
           mobileOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none",
