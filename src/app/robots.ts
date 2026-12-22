@@ -3,12 +3,25 @@
 // The signed-in routes are kept out of the index both by this disallow list
 // and by their own noindex headers/document.
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { MetadataRoute } from "next";
 import { AI_CRAWLERS } from "@/seo/ai-crawlers";
 import { resolveContext, siteIndexable } from "@/seo/config";
 import { PLATFORM_PUBLISH_SUFFIX, normalizeOrigin } from "../../enter/lib/site-env.mjs";
 
 export const dynamic = "force-static";
+
+/** Enter project id from the generated README project URL (fallback when the build env omits it). */
+function readmeProjectId(): string | null {
+  try {
+    const readme = readFileSync(path.join(process.cwd(), "README.md"), "utf8");
+    const match = readme.match(/https:\/\/([a-z0-9-]+)-latest\.preview\.enter\.pro/i);
+    return match ? match[1].toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Host the published site answers on. Search Console validates a declared
@@ -27,7 +40,9 @@ function publishedOrigin(fallback: string | null): string | null {
     // `pnpm seo:verify` builds are local checks, never published.
     if (process.env.ENTER_SEO_VERIFY === "1") return null;
     if (process.env.ENTER_SITE_ENV !== "production") return null;
-    const project = String(process.env.CLOUDFLARE_PROJECT_NAME || process.env.VITE_ENTER_PROJECT_ID || "")
+    const project = String(
+      process.env.CLOUDFLARE_PROJECT_NAME || process.env.VITE_ENTER_PROJECT_ID || readmeProjectId() || "",
+    )
       .trim()
       .toLowerCase();
     return /^[a-z0-9-]+$/.test(project) ? `https://${project}.${PLATFORM_PUBLISH_SUFFIX}` : null;
