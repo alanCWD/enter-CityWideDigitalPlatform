@@ -30,6 +30,14 @@ export function buildWebsiteJsonLd(ctx: ResolveContext, lang: string): JsonLd | 
     // Same URL as the page's canonical (trailing slash included).
     url: `${ctx.origin}${localizedPath(lang, "/", ctx)}`,
     inLanguage: lang,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${ctx.origin}${localizedPath(lang, "/search", ctx)}?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
   };
 }
 

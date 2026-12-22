@@ -87,6 +87,14 @@ export const routes = [
     priority: 0.7,
   },
   {
+    id: "search",
+    name: "Search",
+    path: "/search",
+    indexing: "noindex",
+    changeFrequency: "yearly",
+    priority: 0.1,
+  },
+  {
     id: "gbp-website-sync",
     name: "Google Business Profile–synced websites",
     path: "/google-business-profile-website-sync",
