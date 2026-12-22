@@ -12,20 +12,27 @@ export const dynamic = "force-static";
 
 /**
  * Host the published site answers on. Search Console validates a declared
- * sitemap against the host the robots file was published on: an injected
- * primary domain wins; otherwise a production build is served on Enter's own
- * publish host, so the declaration must use that host too.
+ * sitemap against the host the publication was verified on: an origin already
+ * on Enter's publish domain wins; otherwise a production build is served and
+ * verified on Enter's publish host, so the declaration must use that host too.
  */
 function publishedOrigin(fallback: string | null): string | null {
   const injected = normalizeOrigin(process.env.ENTER_SITE_ORIGIN);
-  if (injected) return injected;
-  // `pnpm seo:verify` builds are local checks, never published.
-  if (process.env.ENTER_SEO_VERIFY === "1") return fallback;
-  const project = String(process.env.CLOUDFLARE_PROJECT_NAME || "").trim().toLowerCase();
-  if (process.env.ENTER_SITE_ENV === "production" && /^[a-z0-9-]+$/.test(project)) {
-    return `https://${project}.${PLATFORM_PUBLISH_SUFFIX}`;
-  }
-  return fallback;
+  const platformHost = (() => {
+    if (injected) {
+      try {
+        if (new URL(injected).hostname.endsWith(`.${PLATFORM_PUBLISH_SUFFIX}`)) return injected;
+      } catch { /* fall through */ }
+    }
+    // `pnpm seo:verify` builds are local checks, never published.
+    if (process.env.ENTER_SEO_VERIFY === "1") return null;
+    if (process.env.ENTER_SITE_ENV !== "production") return null;
+    const project = String(process.env.CLOUDFLARE_PROJECT_NAME || process.env.VITE_ENTER_PROJECT_ID || "")
+      .trim()
+      .toLowerCase();
+    return /^[a-z0-9-]+$/.test(project) ? `https://${project}.${PLATFORM_PUBLISH_SUFFIX}` : null;
+  })();
+  return platformHost ?? injected ?? fallback;
 }
 
 const PRIVATE_PATHS = [
