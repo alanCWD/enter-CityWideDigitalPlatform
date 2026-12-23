@@ -75,18 +75,18 @@ function parserPlugins(filename) {
   return ["jsx"];
 }
 
-function walk(node, visit, parent) {
+function walk(node, visit) {
   if (!node || typeof node.type !== "string") return;
-  visit(node, parent);
+  visit(node);
   for (const key of Object.keys(node)) {
     if (key === "loc" || key === "start" || key === "end" || key === "extra" || key.endsWith("Comments")) continue;
     const value = node[key];
     if (Array.isArray(value)) {
       for (const child of value) {
-        if (child && typeof child.type === "string") walk(child, visit, node);
+        if (child && typeof child.type === "string") walk(child, visit);
       }
     } else if (value && typeof value.type === "string") {
-      walk(value, visit, node);
+      walk(value, visit);
     }
   }
 }
@@ -128,13 +128,13 @@ function annotate(code, filename) {
   const output = new MagicString(code);
   let changed = false;
 
-  walk(ast.program, (node, parent) => {
+  walk(ast.program, (node) => {
     if (node.type !== "JSXElement" || !node.loc) return;
     const opening = node.openingElement;
     const type = elementName(opening.name);
     if (SKIPPED_ELEMENTS.has(type) || THREE_FIBER_ELEMENTS.has(type) || threeElements.has(type)) return;
     if (type.includes(".") && threeNamespaces.has(type.split(".")[0])) return;
-    if (opening.attributes.some((attr) => attr.type === "JSXAttribute" && attr.name?.name === "data-source-location")) return;
+    if (opening.attributes.some((attr) => attr.type === "JSXAttribute" && attr.name?.name === "data-source-stack")) return;
 
     const start = node.loc.start;
     const end = node.loc.end;
@@ -145,31 +145,14 @@ function annotate(code, filename) {
       columnNumber: column,
       endLine: end?.line ?? start.line,
       endColumn: end ? end.column + 1 : column,
-      elementType: type,
       tagName: type.toLowerCase(),
-      attributes: opening.attributes
-        .filter((attr) => attr.type === "JSXAttribute" && attr.name)
-        .map((attr) => ({
-          name: elementName(attr.name),
-          hasValue: !!attr.value,
-          line: attr.loc?.start?.line,
-          column: attr.loc?.start?.column,
-        })),
-      hasChildren: node.children.length > 0,
-      parentElement: parent?.type === "JSXElement" ? elementName(parent.openingElement.name) : null,
     };
 
     const insertAt = (opening.typeArguments ?? opening.typeParameters ?? opening.name).end;
     output.appendLeft(
       insertAt,
-      attribute("data-source-location", `${fileName}:${start.line}:${column}`) +
-        attribute("data-source-stack", JSON.stringify(info)) +
-        attribute("data-element-type", type) +
-        attribute("data-line-number", String(start.line)) +
-        attribute("data-real-file", fileName) +
-        attribute("data-real-line", String(start.line)) +
-        attribute("data-real-column", String(column)) +
-        attribute("data-injected-source", "enter-next"),
+      attribute("data-source-stack", JSON.stringify(info)) +
+        attribute("data-real-file", fileName),
     );
     changed = true;
   });

@@ -7,17 +7,23 @@ import path from "node:path";
 import { listPages, parsePage, readHead } from "./lib/pages.mjs";
 import { makeIssue } from "./lib/seo/catalogue.mjs";
 import { untranslatedKeyCheck } from "./lib/seo/checks/metadata.mjs";
-import { assertBuildGate, checkBuildGate } from "./lib/seo/gate.mjs";
+import { assertBuildGate, buildGateIssues, buildGatePage } from "./lib/seo/gate.mjs";
 
-export function checkMetadataTranslations(distDir) {
+function checkPages(distDir, visitPage) {
   const issues = [];
   for (const page of listPages(distDir)) {
     const { document } = parsePage(distDir, page.file);
-    untranslatedKeyCheck.page({ document, head: readHead(document) }, {}, {}, (ruleId, details) => {
-      issues.push(makeIssue(ruleId, { ...details, page: page.path, file: page.file }));
+    const head = readHead(document);
+    untranslatedKeyCheck.page({ document, head }, {}, {}, (ruleId, details) => {
+      issues.push(makeIssue(ruleId, { evidence: structuredClone(details.evidence), page: page.path, file: page.file }));
     });
+    visitPage?.(page, document, head);
   }
   return issues;
+}
+
+export function checkMetadataTranslations(distDir) {
+  return checkPages(distDir);
 }
 
 export function assertMetadataTranslations(issues) {
@@ -33,8 +39,11 @@ if (isMain(import.meta.url)) {
   let issues;
   let gate;
   try {
-    issues = checkMetadataTranslations(distDir);
-    gate = checkBuildGate(distDir);
+    const gatePages = [];
+    issues = checkPages(distDir, (page, document, head) => {
+      gatePages.push(buildGatePage(page, document, head));
+    });
+    gate = buildGateIssues(gatePages);
   } catch (error) {
     console.error(`enter metadata check could not run: ${error.message}`);
     process.exit(125);

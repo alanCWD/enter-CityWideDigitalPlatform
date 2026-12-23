@@ -20,36 +20,48 @@ const FIXES = {
 FIXES["content.loading_only"] = FIXES["content.empty"];
 FIXES["content.template_placeholder"] = "The site has its own pages but still carries the template's name or description. Set site.name, default_title, title_template and description in seo.config.json, and common.appName, seo.home.title and seo.home.description in every public/locales/*.json, to the site's real name and summary.";
 
+export function buildGatePage(page, document, head) {
+  const { routeId, publicRoot, indexingIntent } = head;
+  const facts = {
+    ...page, routeId, publicRoot, indexingIntent,
+    isNextPage: Boolean(document.querySelector('script[src*="/_next/"]')),
+    declaresIndex: !head.noindex && /(?:^|[,\s])index(?=$|[,\s])/i.test(head.robots),
+    templateHome: routeId === "home" && templateHero(document),
+  };
+  if (!routeId || indexingIntent !== "index") return structuredClone(facts);
+  const empty = !readableText(document);
+  return structuredClone({ ...facts, empty, loading: !empty && loadingPlaceholder(document), placeholders: templatePlaceholderText(head, document).join("; ") });
+}
+
 export function checkBuildGate(distDir) {
-  const pages = listPages(distDir).map((page) => {
+  return buildGateIssues(listPages(distDir).map(page => {
     const { document } = parsePage(distDir, page.file);
-    return { ...page, document, head: readHead(document) };
-  });
+    return buildGatePage(page, document, readHead(document));
+  }));
+}
+
+export function buildGateIssues(pages) {
   // The root layout identifies an unprefixed public homepage independently of
   // page registration. Older templates can still have a language chooser at /.
-  const isNextPage = (page) => Boolean(page.document.querySelector('script[src*="/_next/"]'));
-  const declaresIndex = (page) => !page.head.noindex && /(?:^|[,\s])index(?=$|[,\s])/i.test(page.head.robots);
-  const sitePublic = pages.some((page) => page.head.indexingIntent === "index" ||
-    (isNextPage(page) && (page.head.publicRoot || declaresIndex(page))));
+  const sitePublic = pages.some((page) => page.indexingIntent === "index" ||
+    (page.isNextPage && (page.publicRoot || page.declaresIndex)));
   // The starter may have a language chooser or several localized copies of
   // its homepage. Neither a second real route nor a customized home is blank.
-  const appPages = pages.filter((page) => page.head.routeId || isNextPage(page));
-  const homes = appPages.filter((page) => page.head.routeId === "home");
-  const untouched = homes.length > 0 && homes.every((page) => templateHero(page.document)) &&
-    appPages.every((page) => page.head.routeId === "home" || (page.path === "/" && !page.head.routeId && !page.head.publicRoot));
+  const appPages = pages.filter((page) => page.routeId || page.isNextPage);
+  const homes = appPages.filter((page) => page.routeId === "home");
+  const untouched = homes.length > 0 && homes.every((page) => page.templateHome) &&
+    appPages.every((page) => page.routeId === "home" || (page.path === "/" && !page.routeId && !page.publicRoot));
   const issues = [];
   const add = (ruleId, page, evidence) => issues.push(makeIssue(ruleId, { page: page.path, file: page.file, ...(evidence ? { evidence } : {}) }));
   for (const page of pages) {
-    if (!page.head.routeId) {
+    if (!page.routeId) {
       // "/" may be the language entry page; files copied from public/ are not Next pages.
-      if (sitePublic && (page.path !== "/" || page.head.publicRoot || declaresIndex(page)) && isNextPage(page)) add("route.unregistered", page);
+      if (sitePublic && (page.path !== "/" || page.publicRoot || page.declaresIndex) && page.isNextPage) add("route.unregistered", page);
       continue;
     }
-    if (page.head.indexingIntent !== "index") continue;
-    if (!readableText(page.document)) add("content.empty", page);
-    else if (loadingPlaceholder(page.document)) add("content.loading_only", page, loadingPlaceholder(page.document));
-    const placeholders = untouched ? [] : templatePlaceholderText(page.head, page.document);
-    if (placeholders.length) add("content.template_placeholder", page, placeholders.join("; "));
+    if (page.empty) add("content.empty", page);
+    else if (page.loading) add("content.loading_only", page, page.loading);
+    if (!untouched && page.placeholders) add("content.template_placeholder", page, page.placeholders);
   }
   return issues;
 }

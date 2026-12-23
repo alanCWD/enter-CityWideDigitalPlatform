@@ -23,23 +23,20 @@ function headingText(document) {
   return (document.querySelector("h1")?.textContent || "").replace(/\s+/g, " ").trim();
 }
 
-/** Visible name of a page: its h1, then og:title, then <title>. */
-function pageName(entry) {
-  return entry.h1 || entry.head.ogTitle || entry.head.title || "";
+function absoluteUrl(entry, origin) {
+  return entry.canonical || `${origin}${entry.path}`;
 }
 
-function absoluteUrl(entry, origin) {
-  return entry.head.canonical || `${origin}${entry.path}`;
-}
+/** @typedef {{ path: string, name: string, canonical: string | null, noindex: boolean, hasBreadcrumb: boolean }} BreadcrumbPage */
 
 /**
  * Trail for one page, or null when it is not nested enough, has no origin or
  * resolves to fewer than two named levels.
- * @param {{ path: string, head: any, h1: string }} entry
- * @param {Map<string, { path: string, head: any, h1: string }>} byPath
+ * @param {BreadcrumbPage} entry
+ * @param {Map<string, BreadcrumbPage>} byPath
  */
 export function breadcrumbTrail(entry, byPath, ctx) {
-  if (!ctx.origin || entry.head.noindex || hasBreadcrumb(entry.head.jsonLd)) return null;
+  if (!ctx.origin || entry.noindex || entry.hasBreadcrumb) return null;
   const parts = segments(entry.path);
   const locale = prefixedLanguages(ctx).includes(parts[0]) ? parts[0] : null;
   const rest = locale ? parts.slice(1) : parts;
@@ -48,14 +45,13 @@ export function breadcrumbTrail(entry, byPath, ctx) {
   const base = locale ? `/${locale}/` : "/";
   const trail = [];
   const home = byPath.get(pathKey(base));
-  if (home) trail.push({ name: siteForLocale(ctx, locale || ctx.fallbackLanguage).name || pageName(home), url: absoluteUrl(home, ctx.origin) });
+  if (home) trail.push({ name: siteForLocale(ctx, locale || ctx.fallbackLanguage).name || home.name, url: absoluteUrl(home, ctx.origin) });
   for (let depth = 1; depth < rest.length; depth += 1) {
     const ancestor = byPath.get(pathKey(`${base}${rest.slice(0, depth).join("/")}`));
-    if (ancestor && pageName(ancestor)) trail.push({ name: pageName(ancestor), url: absoluteUrl(ancestor, ctx.origin) });
+    if (ancestor?.name) trail.push({ name: ancestor.name, url: absoluteUrl(ancestor, ctx.origin) });
   }
-  const own = pageName(entry);
-  if (!own) return null;
-  trail.push({ name: own, url: absoluteUrl(entry, ctx.origin) });
+  if (!entry.name) return null;
+  trail.push({ name: entry.name, url: absoluteUrl(entry, ctx.origin) });
   if (trail.length < 2) return null;
 
   return {
@@ -70,7 +66,15 @@ export function injectBreadcrumbs(distDir, ctx) {
   if (!ctx.origin) return 0;
   const entries = listPages(distDir).map(({ file, path: pagePath }) => {
     const { document } = parsePage(distDir, file);
-    return { file, path: pagePath, head: readHead(document), h1: headingText(document) };
+    const { ogTitle, title, canonical, noindex, jsonLd } = readHead(document);
+    return structuredClone({
+      file,
+      path: pagePath,
+      name: headingText(document) || ogTitle || title || "",
+      canonical,
+      noindex,
+      hasBreadcrumb: hasBreadcrumb(jsonLd),
+    });
   });
   const byPath = new Map(entries.map((entry) => [pathKey(entry.path), entry]));
   let injected = 0;

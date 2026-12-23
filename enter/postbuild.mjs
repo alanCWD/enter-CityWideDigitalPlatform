@@ -23,12 +23,12 @@ import htmlParser from "next/dist/compiled/node-html-parser/index.js";
 import { injectBreadcrumbs } from "./lib/breadcrumbs.mjs";
 import { injectHeadSnippets, readHeadSnippets } from "./lib/head-snippets.mjs";
 import { pageToMarkdown, wantsMarkdownTwin } from "./lib/markdown.mjs";
-import { isLanguageEntryPage, listPages, markdownFileFor, markdownUrlPath, parsePage, readHead } from "./lib/pages.mjs";
+import { isLanguageEntryPage, listPages, markdownFileFor, markdownUrlPath } from "./lib/pages.mjs";
 import { checkArtifact } from "./lib/seo-rules.mjs";
 import { BUILD_CONTEXT_FILE, loadSiteContext, siteForLocale } from "./lib/site-context.mjs";
 import { printReport } from "./seo-check.mjs";
 import { assertMetadataTranslations } from "./metadata-check.mjs";
-import { assertBuildGate, checkBuildGate } from "./lib/seo/gate.mjs";
+import { assertBuildGate, buildGateIssues, buildGatePage } from "./lib/seo/gate.mjs";
 import { loadRenderPolicy } from "./lib/render-policy.mjs";
 import { emitArtifact } from "./lib/artifact.mjs";
 import { renderPolicyAllowsSeo } from "./lib/render-policy-values.mjs";
@@ -97,21 +97,16 @@ function applyRenderIndexing(distDir, policy) {
   }
 }
 
-function writeMarkdown(distDir, ctx) {
-  const written = [];
-  for (const { file, path: pagePath } of listPages(distDir)) {
-    const { document } = parsePage(distDir, file);
-    const head = readHead(document);
-    const markdownFile = markdownFileFor(file);
-    if (isLanguageEntryPage(pagePath, head, ctx) || !wantsMarkdownTwin(head, ctx, pagePath)) {
-      // A re-run over an existing dist/ must not keep the twin of a page that no longer qualifies.
-      rmSync(path.join(distDir, markdownFile), { force: true });
-      continue;
-    }
-    writeFileSync(path.join(distDir, markdownFile), pageToMarkdown(document, { origin: ctx.origin, head }));
-    written.push({ file: markdownFile, pagePath, head });
+function writeMarkdown(distDir, ctx, { file, path: pagePath, document, head }) {
+  const markdownFile = markdownFileFor(file);
+  if (isLanguageEntryPage(pagePath, head, ctx) || !wantsMarkdownTwin(head, ctx, pagePath)) {
+    rmSync(path.join(distDir, markdownFile), { force: true });
+    return null;
   }
-  return written;
+  writeFileSync(path.join(distDir, markdownFile), pageToMarkdown(document, { origin: ctx.origin, head }));
+  const { lang, noindex, title, description, canonical } = head;
+  // Project llms.txt writers may read the generated twin by filename.
+  return { file: markdownFile, pagePath, head: structuredClone({ lang, noindex, title, description, canonical }) };
 }
 
 function writeLlmsTxt(distDir, ctx, markdownPages) {
@@ -192,13 +187,23 @@ export function postbuild(root = process.cwd(), { adapter } = {}) {
   applyRenderIndexing(distDir, policy);
   injectBreadcrumbs(distDir, ctx);
   injectHeadSnippets(distDir, readHeadSnippets(root));
-  const markdownPages = writeMarkdown(distDir, ctx);
-  const llms = writeLlmsTxt(distDir, ctx, markdownPages);
-  writeHeaders(distDir, ctx, markdownPages);
-  const report = checkArtifact(distDir, ctx);
+  const markdownPages = [];
+  const gatePages = [];
+  let llms;
+  const report = checkArtifact(distDir, ctx, {
+    visitPage(page, document, head) {
+      const markdown = writeMarkdown(distDir, ctx, { ...page, document, head });
+      if (markdown) markdownPages.push(markdown);
+      gatePages.push(buildGatePage(page, document, head));
+    },
+    afterPages() {
+      llms = writeLlmsTxt(distDir, ctx, markdownPages);
+      writeHeaders(distDir, ctx, markdownPages);
+    },
+  });
   const reportFile = writeReport(root, report);
   assertMetadataTranslations(report.issues);
-  assertBuildGate(checkBuildGate(distDir));
+  assertBuildGate(buildGateIssues(gatePages));
   const artifact = emitArtifact(root, "static", policy, { adapter });
   return { ctx, report, reportFile, markdownCount: markdownPages.length, llms, artifact };
 }
