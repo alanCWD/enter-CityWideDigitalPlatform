@@ -7,6 +7,7 @@ export interface GoogleConnectionOption {
   googleAccountId: string | null;
   locationId: string | null;
   googleLocationName: string | null;
+  hasRefreshToken: boolean;
 }
 
 export interface Restaurant {

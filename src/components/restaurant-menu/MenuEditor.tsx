@@ -417,13 +417,15 @@ export function MenuEditor({
                         <input
                           className={inputClass}
                           value={category.slug}
-                          disabled={readOnly}
+                          disabled={readOnly || Boolean(category.id)}
+                          title={category.id ? "Existing categories are matched by slug" : undefined}
                           onChange={(event) => updateCategory(categoryIndex, { slug: event.target.value })}
                           onBlur={(event) => {
                             const slug = slugify(event.target.value);
                             if (slug && slug !== event.target.value) updateCategory(categoryIndex, { slug });
                           }}
                         />
+                        {category.id && <span className="block text-[9px] text-muted-foreground">Existing categories keep their slug.</span>}
                       </label>
                       <label className="space-y-1">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Group</span>

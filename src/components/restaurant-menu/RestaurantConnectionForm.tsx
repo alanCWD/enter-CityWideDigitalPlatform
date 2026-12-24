@@ -188,6 +188,9 @@ export function RestaurantConnectionForm({
                   </option>
                 ))}
               </select>
+              {selectedConnection && !selectedConnection.hasRefreshToken && (
+                <span className="block text-[10px] text-red-300">This Google connection has no stored refresh token. Reconnect it from Google connections before syncing.</span>
+              )}
               {selectedConnection && !selectedConnection.locationId && (
                 <span className="block text-[10px] text-yellow-300">This connection has no Google location recorded. You can enter it below.</span>
               )}

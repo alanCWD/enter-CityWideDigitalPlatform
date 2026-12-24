@@ -148,6 +148,9 @@ export function RestaurantMenuWorkspace() {
       setConnectionOpen(false);
       setEditingRestaurant(null);
       await loadList(data.restaurant.id);
+      if (selectedIdRef.current === data.restaurant.id) {
+        await refreshMenu(data.restaurant.id, true);
+      }
       showBanner("success", `${data.restaurant.name} saved.`);
     } catch (error) {
       showBanner("error", messageOf(error));
@@ -279,7 +282,12 @@ export function RestaurantMenuWorkspace() {
           <select
             aria-label="Restaurant"
             value={selectedId}
-            onChange={(event) => setSelectedId(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (dirty && !window.confirm("Discard your unsaved menu changes and switch restaurants?")) return;
+              setDirty(false);
+              setSelectedId(next);
+            }}
             disabled={!MENU_SERVICE_READY || restaurants.length === 0}
             className="max-w-[280px] rounded-lg border border-border bg-background/60 px-3 py-1.5 text-xs font-semibold text-foreground focus:border-[#0078D7] focus:outline-none disabled:opacity-50"
           >
@@ -309,8 +317,9 @@ export function RestaurantMenuWorkspace() {
             <button
               type="button"
               onClick={openEditConnection}
-              disabled={!MENU_SERVICE_READY}
-              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:bg-muted/60 disabled:opacity-50"
+              disabled={!MENU_SERVICE_READY || dirty}
+              title={dirty ? "Save or discard menu changes before changing the connection" : undefined}
+              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Settings2 className="h-3.5 w-3.5" /> Connection settings
             </button>
@@ -318,7 +327,9 @@ export function RestaurantMenuWorkspace() {
           <button
             type="button"
             onClick={openNewConnection}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#0078D7] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#00447A]"
+            disabled={dirty}
+            title={dirty ? "Save or discard menu changes before adding a restaurant" : undefined}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#0078D7] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#00447A] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" /> Add restaurant
           </button>

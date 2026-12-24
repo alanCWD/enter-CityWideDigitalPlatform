@@ -435,7 +435,7 @@ Deno.serve(async (req) => {
         admin.from("restaurants").select("*").order("name", { ascending: true }),
         admin
           .from("gbp_connections")
-          .select("id, client_label, business_name, google_account_id, location_id, google_location_name")
+          .select("id, client_label, business_name, google_account_id, location_id, google_location_name, google_refresh_token")
           .order("client_label", { ascending: true }),
       ]);
       if (restaurantsResult.error) throw new SiteCallError(500, "database_error", restaurantsResult.error.message);
@@ -453,6 +453,7 @@ Deno.serve(async (req) => {
             googleAccountId: asString(connection.google_account_id),
             locationId: asString(connection.location_id),
             googleLocationName: asString(connection.google_location_name),
+            hasRefreshToken: Boolean(asString(connection.google_refresh_token)),
           };
         }),
       });

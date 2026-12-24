@@ -163,7 +163,9 @@ export function MenuSyncPanel({
           <button
             type="button"
             onClick={onEditConnection}
-            className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+            disabled={dirty || busy}
+            title={dirty ? "Save or discard menu changes before changing the connection" : undefined}
+            className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Settings2 className="h-3.5 w-3.5" /> Connection
           </button>
