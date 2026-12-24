@@ -48,8 +48,11 @@ curl -sI https://www.citywidedigital.ca/gbp-source-of-truth | head -5
 
 The private paths should return 200 with the app document; the public guide
 paths should still return the prerendered Next page. `/portal/login` is also
-served directly from `dist/portal/login.html` as a static fallback. Then sign in and open a
-portal connection, a CRM client and a content company from the app, including a
-hard refresh on each. Without the rewrite, the dynamic private links still hit the public 404; the
-fixed login entry continues to resolve from `dist/portal/login.html`, and the
-app is reachable at `/app/index.html` for testing.
+served directly from `dist/portal/login.html` as a static fallback, and the app
+shell is copied to `dist/gbp.html` and `dist/gbp/callback.html` so the GBP page
+and Google OAuth return path resolve on hosts where the `/gbp/*` rewrite is not
+active. Then sign in and open a portal connection, a CRM client and a content
+company from the app, including a hard refresh on each. Without the rewrite, the
+dynamic private links still hit the public 404; the fixed login entry continues
+to resolve from `dist/portal/login.html`, and the app is reachable at
+`/app/index.html` for testing.

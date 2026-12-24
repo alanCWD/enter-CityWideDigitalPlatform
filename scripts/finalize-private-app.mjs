@@ -19,3 +19,10 @@ if (existsSync(source)) {
 // at /app/index.html and at /portal/login.
 mkdirSync("public/portal", { recursive: true });
 copyFileSync(target, "public/portal/login.html");
+
+// Google OAuth returns the browser to /gbp/callback. The host rewrite for the
+// private app's /gbp paths is not always active on every custom domain, so
+// ship the same app shell at the paths Google and the GBP page need.
+mkdirSync("public/gbp", { recursive: true });
+copyFileSync(target, "public/gbp.html");
+copyFileSync(target, "public/gbp/callback.html");
