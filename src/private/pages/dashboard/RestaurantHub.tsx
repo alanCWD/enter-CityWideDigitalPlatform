@@ -3,11 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Utensils,
   ShoppingCart,
-  Plus,
   Store,
-  Star,
-  Link,
-  Video,
   Bell,
   CheckCircle2,
   AlertCircle,
@@ -17,14 +13,14 @@ import {
 import { cn } from "@/lib/utils";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { TopBar } from "@/components/dashboard/TopBar";
+import { RestaurantMenuWorkspace } from "@/components/restaurant-menu/RestaurantMenuWorkspace";
 
-type Tab = "orders" | "menu" | "pos" | "googlesync" | "notifications";
+type Tab = "orders" | "menu" | "pos" | "notifications";
 
 const TABS: { id: Tab; label: string; icon: React.FC<{ className?: string }> }[] = [
   { id: "orders", label: "Live Orders", icon: ShoppingCart },
-  { id: "menu", label: "Menu Manager", icon: Utensils },
+  { id: "menu", label: "Menu & Google", icon: Utensils },
   { id: "pos", label: "POS Integration", icon: Store },
-  { id: "googlesync", label: "Google Sync", icon: Star },
   { id: "notifications", label: "Notifications", icon: Bell },
 ];
 
@@ -32,13 +28,6 @@ const liveOrders = [
   { id: "#1082", customer: "Table 4", items: "Ribeye, House Salad, IPA x2", total: "$68", status: "New", time: "2m" },
   { id: "#1081", customer: "Delivery – Mike R.", items: "Margherita x2, Garlic Bread", total: "$44", status: "Preparing", time: "12m" },
   { id: "#1080", customer: "Table 9", items: "Spaghetti Bolognese, Tiramisu", total: "$52", status: "Ready", time: "18m" },
-];
-
-const menuItems = [
-  { name: "Ribeye Steak", cat: "Entrees", price: "$38", photo: true, pos: true },
-  { name: "Margherita Pizza", cat: "Mains", price: "$18", photo: true, pos: false },
-  { name: "House Salad", cat: "Starters", price: "$12", photo: false, pos: true },
-  { name: "Tiramisu", cat: "Desserts", price: "$11", photo: true, pos: true },
 ];
 
 const posOptions = [
@@ -49,7 +38,7 @@ const posOptions = [
 ];
 
 export function RestaurantHub() {
-  const [tab, setTab] = useState<Tab>("orders");
+  const [tab, setTab] = useState<Tab>("menu");
 
   return (
     <DashboardLayout>
@@ -132,43 +121,10 @@ export function RestaurantHub() {
             </motion.div>
           )}
 
-          {/* Menu Manager */}
+          {/* Menu & Google */}
           {tab === "menu" && (
             <motion.div key="menu" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <div className="bg-card dark:bg-[#111E33] rounded-xl border border-border dark:border-white/8 overflow-hidden">
-                <div className="px-5 py-4 border-b border-border dark:border-white/8 flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-foreground dark:text-[#EEF1FA]">Menu Items</h3>
-                  <button className="flex items-center gap-1.5 text-xs font-bold text-[#0078D7] hover:text-[#5BB8FF] transition-colors">
-                    <Plus className="w-3.5 h-3.5" /> Add Item
-                  </button>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border dark:border-white/8">
-                        {["Item Name", "Category", "Price", "Photo", "POS Mapped"].map(h => (
-                          <th key={h} className="text-left px-5 py-3 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{h}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {menuItems.map((item) => (
-                        <tr key={item.name} className="border-b border-border dark:border-white/5 hover:bg-muted/40 dark:bg-white/3 transition-colors">
-                          <td className="px-5 py-3 text-xs text-foreground dark:text-[#EEF1FA] font-medium">{item.name}</td>
-                          <td className="px-5 py-3 text-xs text-muted-foreground">{item.cat}</td>
-                          <td className="px-5 py-3 text-xs text-[#22C55E] font-bold">{item.price}</td>
-                          <td className="px-5 py-3">
-                            {item.photo ? <CheckCircle2 className="w-4 h-4 text-[#22C55E]" /> : <AlertCircle className="w-4 h-4 text-yellow-400" />}
-                          </td>
-                          <td className="px-5 py-3">
-                            {item.pos ? <CheckCircle2 className="w-4 h-4 text-[#22C55E]" /> : <AlertCircle className="w-4 h-4 text-red-400" />}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <RestaurantMenuWorkspace />
             </motion.div>
           )}
 
@@ -195,65 +151,6 @@ export function RestaurantHub() {
                     )}>
                       {pos.connected ? "Manage" : "Connect"}
                     </button>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          )}
-
-          {/* Google Sync */}
-          {tab === "googlesync" && (
-            <motion.div key="googlesync" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {[
-                  {
-                    icon: Star,
-                    title: "GBP-Driven Events",
-                    desc: "Google Posts categorized as Events are auto-imported and showcased on the homepage timeline.",
-                    color: "text-yellow-400",
-                    bg: "bg-yellow-400/10",
-                    status: "Active",
-                  },
-                  {
-                    icon: Link,
-                    title: "First-Party Order Links",
-                    desc: "Google's \"Order Food\" or \"Book\" buttons are deep-linked to the native ordering engine, bypassing aggregators.",
-                    color: "text-[#22C55E]",
-                    bg: "bg-[#22C55E]/10",
-                    status: "Active",
-                  },
-                  {
-                    icon: Star,
-                    title: "Review Schema Bridging",
-                    desc: "Top 3 reviews are embedded with ReviewSchema markup, feeding Google's rich results algorithm.",
-                    color: "text-[#0078D7]",
-                    bg: "bg-[#0078D7]/10",
-                    status: "Active",
-                  },
-                  {
-                    icon: Video,
-                    title: "Video Reviews (Bunny.net)",
-                    desc: "New 5-star reviews trigger the Bunny.net API to stitch and publish a short-form review video.",
-                    color: "text-pink-400",
-                    bg: "bg-pink-400/10",
-                    status: "Pending API Key",
-                  },
-                ].map(({ icon: Icon, title, desc, color, bg, status }) => (
-                  <div key={title} className="bg-card dark:bg-[#111E33] rounded-xl p-5 border border-border dark:border-white/8">
-                    <div className="flex items-start gap-3">
-                      <div className={cn("w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center", bg)}>
-                        <Icon className={cn("w-5 h-5", color)} />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <h4 className="text-xs font-bold text-foreground dark:text-[#EEF1FA]">{title}</h4>
-                          <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded-full", status === "Active" ? "bg-[#22C55E]/15 text-[#22C55E]" : "bg-yellow-400/15 text-yellow-400")}>
-                            {status}
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-muted-foreground leading-relaxed">{desc}</p>
-                      </div>
-                    </div>
                   </div>
                 ))}
               </div>

@@ -4390,6 +4390,73 @@ export type Database = {
           },
         ]
       }
+      restaurants: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          functions_base_url: string
+          gbp_account_id: string | null
+          gbp_location_id: string | null
+          gbp_menu_name: string
+          google_oauth_connection_id: string | null
+          id: string
+          menu_last_synced_at: string | null
+          menu_page_url: string
+          menu_source_cached: string | null
+          menu_sync_status: string | null
+          name: string
+          site_url: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          functions_base_url: string
+          gbp_account_id?: string | null
+          gbp_location_id?: string | null
+          gbp_menu_name?: string
+          google_oauth_connection_id?: string | null
+          id?: string
+          menu_last_synced_at?: string | null
+          menu_page_url: string
+          menu_source_cached?: string | null
+          menu_sync_status?: string | null
+          name: string
+          site_url: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          functions_base_url?: string
+          gbp_account_id?: string | null
+          gbp_location_id?: string | null
+          gbp_menu_name?: string
+          google_oauth_connection_id?: string | null
+          id?: string
+          menu_last_synced_at?: string | null
+          menu_page_url?: string
+          menu_source_cached?: string | null
+          menu_sync_status?: string | null
+          name?: string
+          site_url?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurants_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "workspace_member_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurants_google_oauth_connection_id_fkey"
+            columns: ["google_oauth_connection_id"]
+            referencedRelation: "gbp_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       review_requests: {
         Row: {
           click_token: string | null
@@ -5146,7 +5213,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_12_06: {
+      messages_2026_12_19: {
         Row: {
           event: string | null
           extension: string
@@ -5179,7 +5246,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_12_07: {
+      messages_2026_12_20: {
         Row: {
           event: string | null
           extension: string
@@ -5212,7 +5279,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_12_08: {
+      messages_2026_12_21: {
         Row: {
           event: string | null
           extension: string
@@ -5245,7 +5312,7 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_12_09: {
+      messages_2026_12_22: {
         Row: {
           event: string | null
           extension: string
@@ -5278,7 +5345,73 @@ export type Database = {
         }
         Relationships: []
       }
-      messages_2026_12_10: {
+      messages_2026_12_23: {
+        Row: {
+          event: string | null
+          extension: string
+          id: string
+          inserted_at: string
+          payload: Json | null
+          private: boolean | null
+          topic: string
+          updated_at: string
+        }
+        Insert: {
+          event?: string | null
+          extension: string
+          id?: string
+          inserted_at?: string
+          payload?: Json | null
+          private?: boolean | null
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          event?: string | null
+          extension?: string
+          id?: string
+          inserted_at?: string
+          payload?: Json | null
+          private?: boolean | null
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      messages_2026_12_24: {
+        Row: {
+          event: string | null
+          extension: string
+          id: string
+          inserted_at: string
+          payload: Json | null
+          private: boolean | null
+          topic: string
+          updated_at: string
+        }
+        Insert: {
+          event?: string | null
+          extension: string
+          id?: string
+          inserted_at?: string
+          payload?: Json | null
+          private?: boolean | null
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          event?: string | null
+          extension?: string
+          id?: string
+          inserted_at?: string
+          payload?: Json | null
+          private?: boolean | null
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      messages_2026_12_25: {
         Row: {
           event: string | null
           extension: string

@@ -1,0 +1,62 @@
+create table if not exists public.restaurants (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  site_url text not null,
+  menu_page_url text not null,
+  functions_base_url text not null,
+  gbp_account_id text,
+  gbp_location_id text,
+  gbp_menu_name text not null default 'Menu',
+  google_oauth_connection_id uuid references public.gbp_connections(id) on delete set null,
+  menu_source_cached text check (menu_source_cached in ('site', 'google')),
+  menu_last_synced_at timestamptz,
+  menu_sync_status text check (menu_sync_status in ('ok', 'error')),
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists restaurants_google_oauth_connection_id_idx
+  on public.restaurants (google_oauth_connection_id);
+
+alter table public.restaurants enable row level security;
+
+create policy "Agency staff can view restaurants"
+  on public.restaurants for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.user_roles
+      where user_id = auth.uid()
+        and role in ('super_admin', 'agency_staff', 'admin', 'agency')
+    )
+  );
+
+create policy "Agency staff can add restaurants"
+  on public.restaurants for insert
+  to authenticated
+  with check (
+    exists (
+      select 1 from public.user_roles
+      where user_id = auth.uid()
+        and role in ('super_admin', 'agency_staff', 'admin', 'agency')
+    )
+  );
+
+create policy "Agency staff can update restaurants"
+  on public.restaurants for update
+  to authenticated
+  using (
+    exists (
+      select 1 from public.user_roles
+      where user_id = auth.uid()
+        and role in ('super_admin', 'agency_staff', 'admin', 'agency')
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.user_roles
+      where user_id = auth.uid()
+        and role in ('super_admin', 'agency_staff', 'admin', 'agency')
+    )
+  );

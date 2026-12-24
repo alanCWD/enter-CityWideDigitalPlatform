@@ -72,5 +72,10 @@ verify_jwt = false
 [functions.cw-secure-reset]
 verify_jwt = true
 
+# Restaurant menu workspace. Called with the signed-in staff member's session
+# and checks the agency role inside the function before contacting a site.
+[functions.restaurant-menu]
+verify_jwt = true
+
 [functions.reset-alan-password]
 verify_jwt = true
