@@ -122,21 +122,25 @@ Deno.serve(async (req) => {
     );
     const ptData = await ptRes.json() as { localPosts?: Array<Record<string, unknown>>; error?: { message?: string; status?: string; code?: number } };
     console.log("Posts status:", ptRes.status, "count:", ptData.localPosts?.length);
+    let posts: Array<Record<string, unknown>> = [];
     if (!ptRes.ok) {
-      return json({ success: false, error: `posts failed (${ptRes.status}): ${ptData.error?.message || `HTTP ${ptRes.status}`}` });
-    }
-    const posts = ptData.localPosts || [];
-
-    if (posts.length > 0) {
-      const rows = posts.map((p) => ({
-        connection_id: connectionId,
-        post_id: (p.name as string)?.split("/").pop() || crypto.randomUUID(),
-        summary: (p.summary as string) || null,
-        topic_type: (p.topicType as string) || "STANDARD",
-        media_url: ((p.media as Array<Record<string, unknown>>)?.[0]?.googleUrl as string) || null,
-        post_time: (p.createTime as string) || new Date().toISOString(),
-      }));
-      await supabase.from("gbp_posts").upsert(rows, { onConflict: "connection_id,post_id" });
+      // Local posts live on the legacy v4 API. A project approved for Basic
+      // API Access may not have that service provisioned yet; reviews and NAP
+      // still sync through the current v1 APIs.
+      console.warn("Posts sync skipped:", ptRes.status, ptData.error?.message || `HTTP ${ptRes.status}`);
+    } else {
+      posts = ptData.localPosts || [];
+      if (posts.length > 0) {
+        const rows = posts.map((p) => ({
+          connection_id: connectionId,
+          post_id: (p.name as string)?.split("/").pop() || crypto.randomUUID(),
+          summary: (p.summary as string) || null,
+          topic_type: (p.topicType as string) || "STANDARD",
+          media_url: ((p.media as Array<Record<string, unknown>>)?.[0]?.googleUrl as string) || null,
+          post_time: (p.createTime as string) || new Date().toISOString(),
+        }));
+        await supabase.from("gbp_posts").upsert(rows, { onConflict: "connection_id,post_id" });
+      }
     }
 
     // 4. Update connection NAP + stats

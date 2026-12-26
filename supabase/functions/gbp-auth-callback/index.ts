@@ -146,7 +146,7 @@ Deno.serve(async (req) => {
     }
 
     // ── 3. Locations ───────────────────────────────────────────────────────
-    type V4Location = {
+    type GbpLocation = {
       name: string;
       locationName?: string;
       title?: string;
@@ -159,50 +159,81 @@ Deno.serve(async (req) => {
       phoneNumbers?: { primaryPhone?: string };
       storefrontAddress?: Record<string, unknown>;
     };
+    type NormalizedLocation = { accountName: string; locationName: string; data: GbpLocation };
 
-    const allLocations: V4Location[] = [];
-    const locationAccountMap: Record<string, string> = {};
+    const allLocations: NormalizedLocation[] = [];
+    const locationErrors: string[] = [];
 
-    const fetchLocationsV4 = async (parent: string): Promise<V4Location[]> => {
-      const r = await apiFetch(`v4/locations(${parent})`, `https://mybusiness.googleapis.com/v4/${parent}/locations`, h);
-      const locErr = googleApiError(r);
-      if (locErr) throw new Error(`v4/locations(${parent}): ${locErr}`);
-      const d = r.body as { locations?: V4Location[] };
-      return d.locations || [];
+    const shortLocationName = (name: string): string => {
+      const parts = name.split("/");
+      const idx = parts.lastIndexOf("locations");
+      return idx >= 0 && parts[idx + 1] ? `locations/${parts[idx + 1]}` : name;
     };
 
-    if (accounts.length > 0) {
+    const fetchLocationsV1 = async (accountName: string): Promise<NormalizedLocation[]> => {
+      const found: NormalizedLocation[] = [];
+      let pageToken = "";
+      do {
+        const url = new URL(`https://mybusinessbusinessinformation.googleapis.com/v1/${accountName}/locations`);
+        url.searchParams.set("readMask", "name,title,phoneNumbers,storefrontAddress,websiteUri,categories");
+        url.searchParams.set("pageSize", "100");
+        if (pageToken) url.searchParams.set("pageToken", pageToken);
+        const r = await apiFetch(`v1/locations(${accountName})`, url.toString(), h);
+        const err = googleApiError(r);
+        if (err) throw new Error(`v1/locations(${accountName}): ${err}`);
+        const d = r.body as { locations?: GbpLocation[]; nextPageToken?: string };
+        for (const loc of d.locations || []) {
+          found.push({ accountName, locationName: shortLocationName(loc.name), data: loc });
+        }
+        pageToken = d.nextPageToken || "";
+      } while (pageToken);
+      return found;
+    };
+
+    const fetchLocationsV4 = async (parent: string): Promise<NormalizedLocation[]> => {
+      const r = await apiFetch(`v4/locations(${parent})`, `https://mybusiness.googleapis.com/v4/${parent}/locations`, h);
+      const err = googleApiError(r);
+      if (err) throw new Error(`v4/locations(${parent}): ${err}`);
+      const d = r.body as { locations?: GbpLocation[] };
+      return (d.locations || []).map((loc) => {
+        const parts = loc.name.split("/");
+        const accountName = parts.length >= 4 ? `${parts[0]}/${parts[1]}` : parent;
+        return { accountName, locationName: shortLocationName(loc.name), data: loc };
+      });
+    };
+
+    // Prefer the current Business Information API. The legacy v4 endpoint can
+    // return 404 for accounts that are valid in v1, and projects approved for
+    // Basic API Access may not have the legacy v4 API enabled.
+    for (const acct of accounts) {
+      try {
+        const locs = await fetchLocationsV1(acct.name);
+        allLocations.push(...locs);
+      } catch (err) {
+        locationErrors.push((err as Error).message);
+        console.warn("[gbp] v1 locations failed for", acct.name, (err as Error).message);
+      }
+    }
+
+    // Legacy v4 fallbacks for accounts that only expose the old endpoint.
+    if (allLocations.length === 0) {
       for (const acct of accounts) {
-        const locs = await fetchLocationsV4(acct.name);
-        for (const loc of locs) {
-          allLocations.push(loc);
-          locationAccountMap[loc.name] = acct.name;
+        try {
+          const locs = await fetchLocationsV4(acct.name);
+          allLocations.push(...locs);
+        } catch (err) {
+          locationErrors.push((err as Error).message);
+          console.warn("[gbp] v4 locations failed for", acct.name, (err as Error).message);
         }
       }
     }
-
-    // Wildcard fallback for manager/invited accounts
     if (allLocations.length === 0) {
-      console.log("[gbp] trying wildcard v4 accounts/-/locations");
-      const locs = await fetchLocationsV4("accounts/-");
-      for (const loc of locs) {
-        allLocations.push(loc);
-        const parts = loc.name.split("/");
-        if (parts.length >= 2) locationAccountMap[loc.name] = `${parts[0]}/${parts[1]}`;
-      }
-    }
-
-    // Last resort: v1 Business Information API wildcard
-    if (allLocations.length === 0) {
-      console.log("[gbp] trying v1 mybusinessbusinessinformation wildcard");
-      const r = await apiFetch("v1/locations", "https://mybusinessbusinessinformation.googleapis.com/v1/accounts/-/locations?readMask=name,title,phoneNumbers,storefrontAddress,websiteUri,categories&pageSize=100", h);
-      const v1LocErr = googleApiError(r);
-      if (v1LocErr) throw new Error(`v1/locations: ${v1LocErr}`);
-      const d = r.body as { locations?: V4Location[] };
-      for (const loc of d.locations || []) {
-        allLocations.push(loc);
-        const parts = loc.name.split("/");
-        if (parts.length >= 2) locationAccountMap[loc.name] = `${parts[0]}/${parts[1]}`;
+      try {
+        const locs = await fetchLocationsV4("accounts/-");
+        allLocations.push(...locs);
+      } catch (err) {
+        locationErrors.push((err as Error).message);
+        console.warn("[gbp] v4 wildcard locations failed:", (err as Error).message);
       }
     }
 
@@ -213,36 +244,46 @@ Deno.serve(async (req) => {
         success: false,
         error: accounts.length === 0
           ? "This Google account has no Google Business Profile accounts. Sign in with the account that owns or manages the GBP listing."
-          : `Found ${accounts.length} account(s) but 0 locations. The GBP listing may be unverified or suspended.`,
+          : `Found ${accounts.length} account(s) but no locations. ${locationErrors[0] ? `Google said: ${locationErrors[0]}` : "The GBP listing may be unverified or suspended."}`,
       });
     }
 
     // ── 4. Extract location data (handles both v4 and v1 schemas) ──────────
     const location = allLocations[0];
-    const locParts = location.name.split("/"); // ["accounts","123","locations","456"]
-    const accountNameForLoc = locationAccountMap[location.name] || locParts.slice(0, 2).join("/");
-    const locationShortName = locParts.slice(2).join("/"); // "locations/456"
-    const fullLocationName = location.name; // full: "accounts/123/locations/456"
+    const accountNameForLoc = location.accountName;
+    const locationShortName = location.locationName;
+    const fullLocationName = `${accountNameForLoc}/${locationShortName}`;
+    const loc = location.data;
 
-    const businessName = location.locationName || location.title || clientLabel;
-    const phone = location.primaryPhone || location.phoneNumbers?.primaryPhone || null;
-    const addrRaw = location.address || location.storefrontAddress;
+    const businessName = loc.locationName || loc.title || clientLabel;
+    const phone = loc.primaryPhone || loc.phoneNumbers?.primaryPhone || null;
+    const addrRaw = loc.address || loc.storefrontAddress;
     const address = addrRaw ? formatAddressV4(addrRaw as Record<string, unknown>) : null;
-    const website = location.websiteUrl || location.websiteUri || null;
-    const category = location.primaryCategory?.displayName || location.categories?.primaryCategory?.displayName || null;
+    const website = loc.websiteUrl || loc.websiteUri || null;
+    const category = loc.primaryCategory?.displayName || loc.categories?.primaryCategory?.displayName || null;
 
     console.log("[gbp] location:", fullLocationName, "—", businessName);
 
-    // ── 5. Reviews ─────────────────────────────────────────────────────────
-    // Try v4 reviews endpoint
-    const rvRes = await apiFetch("reviews", `https://mybusiness.googleapis.com/v4/${fullLocationName}/reviews?pageSize=200`, h);
-    const rvErr = googleApiError(rvRes);
-    if (rvErr) return ok({ success: false, error: `reviews: ${rvErr}` });
-    const rvBody = rvRes.body as { reviews?: Array<Record<string, unknown>>; totalReviewCount?: number; averageRating?: number };
-    const reviews = rvBody.reviews || [];
-    const avgRating = rvBody.averageRating ?? (reviews.length > 0
-      ? reviews.reduce((s, r) => s + starRatingToNumber(r.starRating as string), 0) / reviews.length
-      : null);
+    // ── 5. Reviews (best effort) ───────────────────────────────────────────
+    let reviews: Array<Record<string, unknown>> = [];
+    let avgRating: number | null = null;
+    let totalReviewCount = 0;
+    try {
+      const rvRes = await apiFetch("reviews", `https://mybusinessreviews.googleapis.com/v1/${fullLocationName}/reviews?pageSize=200`, h);
+      const rvErr = googleApiError(rvRes);
+      if (rvErr) {
+        console.warn("[gbp] reviews skipped:", rvErr);
+      } else {
+        const rvBody = rvRes.body as { reviews?: Array<Record<string, unknown>>; totalReviewCount?: number; averageRating?: number };
+        reviews = rvBody.reviews || [];
+        totalReviewCount = rvBody.totalReviewCount ?? reviews.length;
+        avgRating = rvBody.averageRating ?? (reviews.length > 0
+          ? reviews.reduce((s, r) => s + starRatingToNumber(r.starRating as string), 0) / reviews.length
+          : null);
+      }
+    } catch (err) {
+      console.warn("[gbp] reviews request failed:", (err as Error).message);
+    }
 
     // ── 6. Upsert gbp_connection ───────────────────────────────────────────
     const { data: existingByLoc } = await supabase.from("gbp_connections").select("id").eq("google_location_name", locationShortName).maybeSingle();
@@ -252,9 +293,13 @@ Deno.serve(async (req) => {
 
     const napPayload = {
       client_label: clientLabel, business_name: businessName, address, phone, website, category,
-      rating: avgRating, review_count: rvBody.totalReviewCount ?? reviews.length,
-      google_access_token: accessToken, google_refresh_token: refreshToken, google_token_expiry: tokenExpiry,
+      rating: avgRating, review_count: totalReviewCount,
+      google_access_token: accessToken, google_token_expiry: tokenExpiry,
+      // Keep an existing refresh token if Google does not return a new one on reconnect.
+      ...(refreshToken ? { google_refresh_token: refreshToken } : {}),
       google_location_name: locationShortName, google_account_name: accountNameForLoc,
+      google_account_id: accountNameForLoc.split("/")[1] ?? null,
+      location_id: locationShortName.split("/")[1] ?? null,
       last_synced_at: new Date().toISOString(),
     };
 
@@ -284,22 +329,30 @@ Deno.serve(async (req) => {
       await supabase.from("gbp_reviews").upsert(rows, { onConflict: "connection_id,review_id" });
     }
 
-    // ── 8. Sync posts ──────────────────────────────────────────────────────
-    const ptRes = await apiFetch("posts", `https://mybusiness.googleapis.com/v4/${fullLocationName}/localPosts?pageSize=20`, h);
-    const ptErr = googleApiError(ptRes);
-    if (ptErr) return ok({ success: false, error: `posts: ${ptErr}` });
-    const ptBody = ptRes.body as { localPosts?: Array<Record<string, unknown>> };
-    const posts = ptBody.localPosts || [];
-    if (posts.length > 0) {
-      const rows = posts.map((p) => ({
-        connection_id: connectionId,
-        post_id: (p.name as string)?.split("/").pop() || crypto.randomUUID(),
-        summary: (p.summary as string) || null,
-        topic_type: (p.topicType as string) || "STANDARD",
-        media_url: ((p.media as Array<Record<string, unknown>>)?.[0]?.googleUrl as string) || null,
-        post_time: (p.createTime as string) || new Date().toISOString(),
-      }));
-      await supabase.from("gbp_posts").upsert(rows, { onConflict: "connection_id,post_id" });
+    // ── 8. Sync posts (best effort) ────────────────────────────────────────
+    let posts: Array<Record<string, unknown>> = [];
+    try {
+      const ptRes = await apiFetch("posts", `https://mybusiness.googleapis.com/v4/${fullLocationName}/localPosts?pageSize=20`, h);
+      const ptErr = googleApiError(ptRes);
+      if (ptErr) {
+        console.warn("[gbp] posts skipped:", ptErr);
+      } else {
+        const ptBody = ptRes.body as { localPosts?: Array<Record<string, unknown>> };
+        posts = ptBody.localPosts || [];
+        if (posts.length > 0) {
+          const rows = posts.map((p) => ({
+            connection_id: connectionId,
+            post_id: (p.name as string)?.split("/").pop() || crypto.randomUUID(),
+            summary: (p.summary as string) || null,
+            topic_type: (p.topicType as string) || "STANDARD",
+            media_url: ((p.media as Array<Record<string, unknown>>)?.[0]?.googleUrl as string) || null,
+            post_time: (p.createTime as string) || new Date().toISOString(),
+          }));
+          await supabase.from("gbp_posts").upsert(rows, { onConflict: "connection_id,post_id" });
+        }
+      }
+    } catch (err) {
+      console.warn("[gbp] posts request failed:", (err as Error).message);
     }
 
     // ── 9. Link CRM + portal ───────────────────────────────────────────────
