@@ -9,6 +9,16 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+async function readJsonSafe(res: Response): Promise<{ data: Record<string, unknown>; text: string }> {
+  const text = await res.text();
+  try {
+    const parsed = JSON.parse(text);
+    return { data: parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : {}, text };
+  } catch {
+    return { data: {}, text };
+  }
+}
+
 function starRatingToNumber(rating: string | number | undefined): number {
   if (typeof rating === "number") return rating;
   const map: Record<string, number> = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5, STAR_RATING_UNSPECIFIED: 0 };
@@ -26,7 +36,9 @@ function formatAddress(addr: Record<string, unknown>): string {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
+  let stage = "start";
   try {
+    stage = "read request";
     const { connectionId } = await req.json();
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -34,12 +46,14 @@ Deno.serve(async (req) => {
     );
 
     // Load connection with tokens
+    stage = "load connection";
     const { data: conn } = await supabase
       .from("gbp_connections").select("*").eq("id", connectionId).maybeSingle();
     if (!conn) return json({ success: false, error: "Connection not found" });
     if (!conn.google_refresh_token) return json({ success: false, error: "No Google tokens. Please reconnect via Connect Profile." });
 
     // Refresh access token if expiring within 2 minutes
+    stage = "refresh token";
     let accessToken: string = conn.google_access_token;
     if (!accessToken || (conn.google_token_expiry && new Date(conn.google_token_expiry) < new Date(Date.now() + 120_000))) {
       const res = await fetch("https://oauth2.googleapis.com/token", {
@@ -70,15 +84,20 @@ Deno.serve(async (req) => {
     }
 
     // 1. Fetch NAP from Business Information API
+    stage = "business info";
+    const locationResource = String(conn.google_location_name || "").startsWith("locations/")
+      ? String(conn.google_location_name)
+      : fullName;
     const locRes = await fetch(
-      `https://mybusinessbusinessinformation.googleapis.com/v1/${fullName}?readMask=name,title,phoneNumbers,storefrontAddress,websiteUri,categories`,
+      `https://mybusinessbusinessinformation.googleapis.com/v1/${locationResource}?readMask=name,title,phoneNumbers,storefrontAddress,websiteUri,categories`,
       { headers: h }
     );
-    const loc = await locRes.json() as Record<string, unknown>;
+    const locParsed = await readJsonSafe(locRes);
+    const loc = locParsed.data;
     console.log("Location response:", JSON.stringify(loc).slice(0, 500));
     if (!locRes.ok) {
       const e = (loc as { error?: { message?: string; status?: string; code?: number } }).error;
-      return json({ success: false, error: `business info failed (${locRes.status}): ${e?.message || `HTTP ${locRes.status}`}` });
+      return json({ success: false, error: `business info failed (${locRes.status}): ${e?.message || `HTTP ${locRes.status}${locParsed.text ? ` — ${locParsed.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180)}` : ""}`}` });
     }
 
     const businessName = (loc.title as string) || conn.business_name;
@@ -91,16 +110,20 @@ Deno.serve(async (req) => {
     const category = cats?.primaryCategory?.displayName || conn.category;
 
     // 2. Fetch reviews
+    stage = "reviews";
     const rvRes = await fetch(
-      `https://mybusinessreviews.googleapis.com/v1/${fullName}/reviews?pageSize=200`,
+      `https://mybusiness.googleapis.com/v4/${fullName}/reviews?pageSize=200`,
       { headers: h }
     );
-    const rvData = await rvRes.json() as { reviews?: Array<Record<string, unknown>>; totalReviewCount?: number; averageRating?: number; error?: { message?: string; status?: string; code?: number } };
+    const rvParsed = await readJsonSafe(rvRes);
+    const rvData = rvParsed.data as { reviews?: Array<Record<string, unknown>>; totalReviewCount?: number; averageRating?: number; error?: { message?: string; status?: string; code?: number } };
     console.log("Reviews status:", rvRes.status, "count:", rvData.reviews?.length);
+    let reviews: Array<Record<string, unknown>> = [];
     if (!rvRes.ok) {
-      return json({ success: false, error: `reviews failed (${rvRes.status}): ${rvData.error?.message || `HTTP ${rvRes.status}`}` });
+      console.warn("Reviews sync skipped:", rvRes.status, rvData.error?.message || `HTTP ${rvRes.status}`);
+    } else {
+      reviews = rvData.reviews || [];
     }
-    const reviews = rvData.reviews || [];
 
     if (reviews.length > 0) {
       const rows = reviews.map((r) => ({
@@ -116,11 +139,13 @@ Deno.serve(async (req) => {
     }
 
     // 3. Fetch posts (v4 API)
+    stage = "posts";
     const ptRes = await fetch(
       `https://mybusiness.googleapis.com/v4/${fullName}/localPosts?pageSize=20`,
       { headers: h }
     );
-    const ptData = await ptRes.json() as { localPosts?: Array<Record<string, unknown>>; error?: { message?: string; status?: string; code?: number } };
+    const ptParsed = await readJsonSafe(ptRes);
+    const ptData = ptParsed.data as { localPosts?: Array<Record<string, unknown>>; error?: { message?: string; status?: string; code?: number } };
     console.log("Posts status:", ptRes.status, "count:", ptData.localPosts?.length);
     let posts: Array<Record<string, unknown>> = [];
     if (!ptRes.ok) {
@@ -144,6 +169,7 @@ Deno.serve(async (req) => {
     }
 
     // 4. Update connection NAP + stats
+    stage = "save connection";
     await supabase.from("gbp_connections").update({
       business_name: businessName,
       address, phone, website, category,
@@ -154,7 +180,7 @@ Deno.serve(async (req) => {
 
     return json({ success: true, reviewCount: reviews.length, postCount: posts.length });
   } catch (err) {
-    console.error("gbp-sync error:", err);
-    return json({ success: false, error: (err as Error).message }, 500);
+    console.error("gbp-sync error:", stage, err);
+    return json({ success: false, error: `${stage}: ${(err as Error).message}` }, 500);
   }
 });

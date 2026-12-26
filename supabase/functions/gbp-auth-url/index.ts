@@ -8,7 +8,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
   try {
-    const { clientLabel, frontendOrigin, linkUserId, crmClientId } = await req.json();
+    const { clientLabel, frontendOrigin, linkUserId, crmClientId, locationId } = await req.json();
     const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
     if (!clientId) return new Response(JSON.stringify({ error: "GOOGLE_CLIENT_ID not configured" }), { status: 500, headers: cors });
 
@@ -22,6 +22,7 @@ Deno.serve(async (req) => {
       frontendOrigin: origin,
       linkUserId: linkUserId || null,
       crmClientId: crmClientId || null,
+      locationId: locationId ? String(locationId).trim() : null,
     }));
 
     const params = new URLSearchParams({

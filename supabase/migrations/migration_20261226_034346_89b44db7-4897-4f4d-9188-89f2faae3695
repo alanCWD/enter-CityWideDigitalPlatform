@@ -1,0 +1,4 @@
+update public.gbp_connections
+set google_location_name = 'locations/9251840838467897273',
+    location_id = '9251840838467897273'
+where id = '1e9fd050-e226-4d1d-bc70-4123c89c7398';

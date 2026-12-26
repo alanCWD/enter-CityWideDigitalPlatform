@@ -79,11 +79,13 @@ Deno.serve(async (req) => {
     let clientLabel = "New Client";
     let linkUserId: string | null = null;
     let crmClientId: string | null = null;
+    let requestedLocationId: string | null = null;
     try {
       const parsed = JSON.parse(atob(state));
       clientLabel = parsed.clientLabel || clientLabel;
       linkUserId = parsed.linkUserId || null;
       crmClientId = parsed.crmClientId || null;
+      requestedLocationId = parsed.locationId ? String(parsed.locationId).trim() : null;
     } catch { /* use defaults */ }
 
     const clientId = Deno.env.get("GOOGLE_CLIENT_ID")!;
@@ -248,8 +250,52 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Select the intended location. Never silently pick the first location
+    // when the Google account manages several businesses.
+    const normalizeId = (value: string) => value.replace(/^0+/, "");
+    const normalizeLabel = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    let selectedLocation: NormalizedLocation | null = null;
+
+    if (requestedLocationId) {
+      const wantedId = normalizeId(requestedLocationId);
+      selectedLocation = allLocations.find((candidate) => {
+        const id = candidate.locationName.split("/").pop() || "";
+        return normalizeId(id) === wantedId;
+      }) || null;
+      if (!selectedLocation) {
+        return ok({
+          success: false,
+          error: `No Google Business Profile location with ID ${requestedLocationId} was found for this Google account.`,
+        });
+      }
+    } else {
+      const normalizedLabel = normalizeLabel(clientLabel);
+      const matches = allLocations.filter((candidate) => {
+        const title = normalizeLabel(String(candidate.data.title || candidate.data.locationName || ""));
+        return title === normalizedLabel || (normalizedLabel.length >= 3 && (title.includes(normalizedLabel) || normalizedLabel.includes(title)));
+      });
+      if (matches.length === 1) {
+        selectedLocation = matches[0];
+      } else if (allLocations.length === 1) {
+        selectedLocation = allLocations[0];
+      } else {
+        const available = allLocations.slice(0, 8).map((candidate) => {
+          const title = candidate.data.title || candidate.data.locationName || "Unnamed location";
+          const id = candidate.locationName.split("/").pop() || "";
+          return `${title} (${id})`;
+        }).join(", ");
+        return ok({
+          success: false,
+          error: `This Google account manages ${allLocations.length} locations and none uniquely matched "${clientLabel}". Add the Google location ID in the connect dialog. Available: ${available}`,
+        });
+      }
+    }
+    if (!selectedLocation) {
+      return ok({ success: false, error: "Could not select a Google Business Profile location." });
+    }
+
     // ── 4. Extract location data (handles both v4 and v1 schemas) ──────────
-    const location = allLocations[0];
+    const location = selectedLocation;
     const accountNameForLoc = location.accountName;
     const locationShortName = location.locationName;
     const fullLocationName = `${accountNameForLoc}/${locationShortName}`;
@@ -269,7 +315,7 @@ Deno.serve(async (req) => {
     let avgRating: number | null = null;
     let totalReviewCount = 0;
     try {
-      const rvRes = await apiFetch("reviews", `https://mybusinessreviews.googleapis.com/v1/${fullLocationName}/reviews?pageSize=200`, h);
+      const rvRes = await apiFetch("reviews", `https://mybusiness.googleapis.com/v4/${fullLocationName}/reviews?pageSize=200`, h);
       const rvErr = googleApiError(rvRes);
       if (rvErr) {
         console.warn("[gbp] reviews skipped:", rvErr);

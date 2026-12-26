@@ -1,0 +1,3 @@
+update public.gbp_connections
+set category = 'Restaurant'
+where id = '1e9fd050-e226-4d1d-bc70-4123c89c7398';

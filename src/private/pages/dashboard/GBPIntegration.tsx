@@ -66,6 +66,7 @@ interface GbpPost {
 
 function ConnectDialog({ onClose }: { onClose: () => void }) {
   const [label, setLabel] = useState("");
+  const [locationId, setLocationId] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,6 +84,7 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
         body: JSON.stringify({
           clientLabel: label.trim(),
           frontendOrigin: window.location.origin,
+          locationId: locationId.trim() || null,
         }),
       });
       const data = await res.json();
@@ -128,6 +130,18 @@ function ConnectDialog({ onClose }: { onClose: () => void }) {
           onKeyDown={(e) => e.key === "Enter" && handleConnect()}
           className="w-full bg-muted/60 dark:bg-white/5 border border-border dark:border-white/10 rounded-lg px-4 py-2.5 text-sm text-foreground dark:text-[#EEF1FA] placeholder:text-muted-foreground focus:outline-none focus:border-[#0078D7] transition-colors mb-1"
         />
+        <label className="block text-xs font-bold text-muted-foreground mb-2 mt-3">Google location ID (optional)</label>
+        <input
+          type="text"
+          placeholder="Use when the account manages several locations"
+          value={locationId}
+          onChange={(e) => setLocationId(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleConnect()}
+          className="w-full bg-muted/60 dark:bg-white/5 border border-border dark:border-white/10 rounded-lg px-4 py-2.5 text-sm text-foreground dark:text-[#EEF1FA] placeholder:text-muted-foreground focus:outline-none focus:border-[#0078D7] transition-colors mb-1"
+        />
+        <p className="text-[10px] text-muted-foreground mb-3">
+          Leave blank to match the client label to a Google location title. If several locations exist, the connection will ask for this ID instead of guessing.
+        </p>
         {error && <p className="text-[10px] text-red-400 mb-3">{error}</p>}
         <p className="text-[10px] text-muted-foreground mb-4">
           The business <strong className="text-foreground dark:text-[#EEF1FA]">owner</strong> must sign in with the Google account that manages their GBP listing — not a CityWide Digital account.

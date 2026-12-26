@@ -1,0 +1,21 @@
+delete from public.gbp_posts
+where connection_id = '1e9fd050-e226-4d1d-bc70-4123c89c7398';
+
+delete from public.gbp_reviews
+where connection_id = '1e9fd050-e226-4d1d-bc70-4123c89c7398';
+
+update public.gbp_connections
+set client_label = 'Pho Breeze',
+    business_name = 'Pho Breeze',
+    address = '9819 Fifth St unit a, Sidney, BC, V8L 2X4',
+    phone = '(250) 655-0280',
+    website = 'https://phobreeze.ca/',
+    category = null,
+    rating = null,
+    review_count = 0,
+    google_account_id = '113856658394488578862',
+    google_account_name = 'accounts/113856658394488578862',
+    location_id = '17374457869799815811',
+    google_location_name = 'locations/17374457869799815811',
+    last_synced_at = now()
+where id = '1e9fd050-e226-4d1d-bc70-4123c89c7398';
