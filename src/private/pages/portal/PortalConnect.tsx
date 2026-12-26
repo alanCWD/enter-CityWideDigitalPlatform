@@ -13,6 +13,7 @@ function PortalConnectInner() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleLocationId, setGoogleLocationId] = useState("");
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -35,6 +36,7 @@ function PortalConnectInner() {
           frontendOrigin: window.location.origin,
           linkUserId: user.id,
           crmClientId: crmClientId ?? null,
+          locationId: googleLocationId.trim() || null,
         }),
       });
       const data = await res.json();
@@ -92,6 +94,17 @@ function PortalConnectInner() {
               <p className="text-xs text-red-400">{error}</p>
             </div>
           )}
+
+          <label className="block text-left text-[11px] font-bold text-muted-foreground mb-1.5">
+            Google location ID (optional)
+          </label>
+          <input
+            type="text"
+            value={googleLocationId}
+            onChange={(event) => setGoogleLocationId(event.target.value)}
+            placeholder="Use if your Google account manages multiple locations"
+            className="w-full bg-muted/60 border border-border rounded-xl px-3 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors mb-4"
+          />
 
           {/* CTA */}
           <button

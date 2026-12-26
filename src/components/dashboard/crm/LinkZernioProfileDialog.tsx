@@ -40,6 +40,7 @@ export function LinkZernioProfileDialog({ crmClientId, clientName, currentConnec
   // ── Google OAuth state ────────────────────────────────────
   const [oauthLoading, setOauthLoading] = useState(false);
   const [oauthError, setOauthError] = useState<string | null>(null);
+  const [googleLocationId, setGoogleLocationId] = useState("");
 
   const fetchConnections = async () => {
     setLoading(true);
@@ -77,6 +78,7 @@ export function LinkZernioProfileDialog({ crmClientId, clientName, currentConnec
           clientLabel: clientName,
           frontendOrigin: window.location.origin,
           crmClientId,
+          locationId: googleLocationId.trim() || null,
         }),
       });
       const data = await res.json();
@@ -160,6 +162,16 @@ export function LinkZernioProfileDialog({ crmClientId, clientName, currentConnec
                       <p className="text-[11px] text-red-400">{oauthError}</p>
                     </div>
                   )}
+                  <label className="block text-[11px] font-bold text-muted-foreground mb-1.5">
+                    Google location ID (optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={googleLocationId}
+                    onChange={(event) => setGoogleLocationId(event.target.value)}
+                    placeholder="Use when the account manages multiple locations"
+                    className="w-full bg-muted/60 dark:bg-white/5 border border-border dark:border-white/10 rounded-lg px-3 py-2 text-xs text-foreground dark:text-[#EEF1FA] placeholder:text-muted-foreground focus:outline-none focus:border-[#0078D7] transition-colors mb-3"
+                  />
                   <button
                     onClick={handleConnectGoogle}
                     disabled={oauthLoading}
