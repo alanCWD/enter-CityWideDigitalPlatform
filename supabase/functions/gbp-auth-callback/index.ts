@@ -239,6 +239,15 @@ Deno.serve(async (req) => {
       }
     }
 
+    // A location can be returned under more than one Google account. Keep one
+    // entry per location ID so the same location is not treated as a duplicate
+    // title match.
+    const uniqueById = new Map<string, NormalizedLocation>();
+    for (const candidate of allLocations) {
+      uniqueById.set(candidate.locationName, candidate);
+    }
+    allLocations.splice(0, allLocations.length, ...uniqueById.values());
+
     console.log("[gbp] total locations:", allLocations.length);
 
     if (allLocations.length === 0) {
