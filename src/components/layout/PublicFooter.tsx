@@ -31,7 +31,7 @@ const footerLinks: Record<string, FooterLink[]> = {
     { label: "Contact", href: "/contact" },
     { label: "Tools", href: "/tools" },
     { label: "Help Center", href: "/about#faq" },
-    { label: "Book a Demo", href: "https://calendly.com/alan-citywidedigital/30min", external: true },
+    { label: "Newsroom", href: "/newsroom" },
     { label: "Partner Program", href: "/contact" },
   ],
   Guides: [

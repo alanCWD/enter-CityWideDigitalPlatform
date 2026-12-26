@@ -52,6 +52,13 @@ const ENTRIES: SearchEntry[] = [
     description: "Get in touch with CityWide Digital to ask a question or book a demo call.",
   },
   {
+    title: "Newsroom",
+    href: "/newsroom",
+    kicker: "Page · Newsroom",
+    description:
+      "CityWide Digital announcements, product updates and press coverage, with links to the full newsroom.",
+  },
+  {
     title: "Guides",
     href: "/guides",
     kicker: "Page · Guides",

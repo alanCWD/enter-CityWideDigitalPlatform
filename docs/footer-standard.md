@@ -127,7 +127,7 @@ A product link without its icon is a regression.
 | Contact | `/contact` |
 | Tools | `/tools` |
 | Help Center | `/about#faq` |
-| Book a Demo | `https://calendly.com/alan-citywidedigital/30min` (external, new tab) |
+| Newsroom | `/newsroom` (public page; the signed-in app uses a full document link) |
 | Partner Program | `/contact` |
 
 Do not put Privacy Policy or Terms of Service in this column. They belong in the bottom bar on static pages.

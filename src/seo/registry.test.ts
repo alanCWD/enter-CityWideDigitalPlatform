@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { previewRoutes } from "./registry.ts";
+import { allRoutes, previewRoutes } from "./registry.ts";
+import { localizedPath } from "./resolve.ts";
 
 test("the editor route picker lists the registered pages of one language", async () => {
-  assert.deepEqual(await previewRoutes("zh-CN"), [{ name: "home", path: "/zh-CN/" }]);
+  const expected = allRoutes().map((route) => ({
+    name: route.id,
+    path: localizedPath("zh-CN", route.path),
+  }));
+  assert.deepEqual(await previewRoutes("zh-CN"), expected);
 });

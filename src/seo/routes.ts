@@ -73,6 +73,13 @@ export const routes = [
     priority: 0.7,
   },
   {
+    id: "newsroom",
+    name: "Newsroom",
+    path: "/newsroom",
+    changeFrequency: "weekly",
+    priority: 0.7,
+  },
+  {
     id: "guides",
     name: "Guides",
     path: "/guides",
