@@ -270,24 +270,41 @@ Deno.serve(async (req) => {
       }
     } else {
       const normalizedLabel = normalizeLabel(clientLabel);
-      const matches = allLocations.filter((candidate) => {
+      const exactMatches = allLocations.filter((candidate) => {
         const title = normalizeLabel(String(candidate.data.title || candidate.data.locationName || ""));
-        return title === normalizedLabel || (normalizedLabel.length >= 3 && (title.includes(normalizedLabel) || normalizedLabel.includes(title)));
+        return title === normalizedLabel;
       });
-      if (matches.length === 1) {
-        selectedLocation = matches[0];
-      } else if (allLocations.length === 1) {
-        selectedLocation = allLocations[0];
-      } else {
-        const available = allLocations.slice(0, 8).map((candidate) => {
-          const title = candidate.data.title || candidate.data.locationName || "Unnamed location";
-          const id = candidate.locationName.split("/").pop() || "";
-          return `${title} (${id})`;
-        }).join(", ");
+
+      if (exactMatches.length === 1) {
+        // An exact title match wins even when other locations contain the
+        // same words as a substring.
+        selectedLocation = exactMatches[0];
+      } else if (exactMatches.length > 1) {
+        const ids = exactMatches.map((candidate) => `${candidate.data.title || "Unnamed location"} (${candidate.locationName.split("/").pop() || ""})`).join(", ");
         return ok({
           success: false,
-          error: `This Google account manages ${allLocations.length} locations and none uniquely matched "${clientLabel}". Add the Google location ID in the connect dialog. Available: ${available}`,
+          error: `More than one Google location is titled "${clientLabel}". Add the Google location ID in the connect dialog to choose one: ${ids}`,
         });
+      } else {
+        const matches = allLocations.filter((candidate) => {
+          const title = normalizeLabel(String(candidate.data.title || candidate.data.locationName || ""));
+          return normalizedLabel.length >= 3 && (title.includes(normalizedLabel) || normalizedLabel.includes(title));
+        });
+        if (matches.length === 1) {
+          selectedLocation = matches[0];
+        } else if (allLocations.length === 1) {
+          selectedLocation = allLocations[0];
+        } else {
+          const available = allLocations.slice(0, 8).map((candidate) => {
+            const title = candidate.data.title || candidate.data.locationName || "Unnamed location";
+            const id = candidate.locationName.split("/").pop() || "";
+            return `${title} (${id})`;
+          }).join(", ");
+          return ok({
+            success: false,
+            error: `This Google account manages ${allLocations.length} locations and none uniquely matched "${clientLabel}". Add the Google location ID in the connect dialog. Available: ${available}`,
+          });
+        }
       }
     }
     if (!selectedLocation) {
