@@ -32,11 +32,19 @@ test("Press plan codes only map values Press understands", () => {
   assert.equal(planCodeFor(null), null);
 });
 
-test("tenant slugs keep slug-like CRM ids and derive safe names otherwise", () => {
+test("tenant slugs use human names instead of UUID identifiers", () => {
   assert.equal(tenantSlug("pho-breeze", "Pho Breeze"), "pho-breeze");
+  assert.equal(
+    tenantSlug("225add16-1111-4111-8111-111111111111", "The Finer Details"),
+    "the-finer-details",
+  );
   const derived = tenantSlug("Client/123", "The Finer Details");
   assert.match(derived, /^the-finer-details-[a-z0-9]{1,6}$/);
   assert.match(tenantSlug("Client/123", "!!!"), /^tenant-[a-z0-9]{1,6}$/);
+  assert.match(
+    tenantSlug("225add16-1111-4111-8111-111111111111", "!!!"),
+    /^tenant-[a-z0-9]{1,6}$/,
+  );
 });
 
 test("Press redirects stay on the allowlisted origin", () => {

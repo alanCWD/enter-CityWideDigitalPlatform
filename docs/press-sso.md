@@ -65,8 +65,13 @@ allowlist. Both default to `https://press.citywidedigital.ca`.
 ## Tenant and role mapping
 
 - **Tenant id** is the CRM client id from the dashboard client book.
-- **Tenant slug** is the client id when it is already URL-safe; otherwise a
-  slug derived from the client name plus a short id suffix.
+- **Tenant slug** is the client id when it is already a human-readable slug;
+  UUID client ids use the slugified client name (for example, The Finer Details
+  becomes `the-finer-details`). Other non-slug ids use the name slug plus a
+  short id suffix; if no name is usable, they fall back to `tenant-<suffix>`.
+  The stable identifier remains `tenant.id`, so changing a slug does not relink
+  the Press tenant. If Press does not refresh an existing tenant's slug when the
+  dashboard sends the corrected value, update that tenant's slug in Press.
 - **Plan code** is included only when the client plan maps to Press's
   `starter`, `pro`, or `brands` values. Unknown dashboard plans are omitted.
 - **Role** is the highest explicit link role:

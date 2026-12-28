@@ -119,15 +119,19 @@ export function slugify(value: string): string {
     .replace(/-+$/g, "");
 }
 
-/** Stable URL slug for a Press tenant. Real CRM ids are already slugs; names
- *  are only used when an id contains characters that are not URL-safe. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Human-facing URL slug for a Press tenant. Human-readable CRM ids are kept;
+ *  UUID ids use the slugified client name so public newsroom paths do not
+ *  expose machine identifiers. Other non-slug ids get a short id suffix. */
 export function tenantSlug(id: string, name: string): string {
   const rawId = id.trim();
-  if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(rawId) && rawId.length <= 80) return rawId;
+  const isUuid = UUID_RE.test(rawId);
+  if (!isUuid && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(rawId) && rawId.length <= 80) return rawId;
 
-  const base = slugify(name) || "tenant";
-  const suffix = shortHash(rawId);
-  return `${base.slice(0, 60)}-${suffix}`;
+  const base = slugify(name);
+  if (isUuid && base) return base;
+  return `${base || "tenant"}-${shortHash(rawId)}`;
 }
 
 /** Press plans accepted by the handoff contract. Unknown dashboard plan names
@@ -207,7 +211,7 @@ export function extractBearerToken(header: string | null): string | null {
 // ── Runtime helpers ──────────────────────────────────────────────────────────
 
 const SERVICE = "cwd-press-auth";
-const VERSION = "1.3";
+const VERSION = "1.4";
 const RATE_LIMIT = 60;
 const WINDOW_MS = 60_000;
 const ISSUE_LIMIT = 12;
