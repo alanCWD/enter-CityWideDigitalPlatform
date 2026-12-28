@@ -207,7 +207,7 @@ export function extractBearerToken(header: string | null): string | null {
 // ── Runtime helpers ──────────────────────────────────────────────────────────
 
 const SERVICE = "cwd-press-auth";
-const VERSION = "1.0";
+const VERSION = "1.2";
 const RATE_LIMIT = 60;
 const WINDOW_MS = 60_000;
 const ISSUE_LIMIT = 12;
@@ -496,20 +496,51 @@ function routeOf(pathname: string): string {
   return parts.slice(index + 1).join("/");
 }
 
-function extractApiKey(req: Request): string | null {
-  const bearer = extractBearerToken(req.headers.get("Authorization"));
-  if (bearer) return bearer;
-  const header = (req.headers.get("x-api-key") ?? "").trim();
-  return header || null;
+function extractApiKey(req: Request): { key: string | null; present: boolean } {
+  // The Press backend may send its own Supabase Authorization header alongside
+  // the dashboard key. Look through every header value for the workspace key
+  // prefix, then validate its hash and scope below. No header is trusted on its
+  // own: an unknown or malformed value is still rejected.
+  const values = [...req.headers.values()].map((value) => value.trim()).filter(Boolean);
+
+  for (const raw of values) {
+    const bearer = extractBearerToken(raw);
+    const value = (bearer ?? raw).trim().replace(/^['"]|['"]$/g, "").trim();
+    if (value.startsWith("cwd_")) return { key: value, present: true };
+  }
+  const present = ["authorization", "x-api-key", "apikey"].some((name) => Boolean(req.headers.get(name)));
+  return { key: null, present };
 }
 
 interface KeyContext { keyId: string; agencyId: string }
 
-async function authenticateApiKey(req: Request): Promise<KeyContext | Response> {
+type AuthFailureReason =
+  | "missing_key"
+  | "bad_prefix"
+  | "unknown_key"
+  | "revoked_key"
+  | "wrong_scope"
+  | "inactive_workspace";
+
+interface AuthFailure {
+  response: Response;
+  reason: AuthFailureReason;
+}
+
+async function authenticateApiKey(req: Request): Promise<KeyContext | AuthFailure> {
   const db = await getDb();
-  const key = extractApiKey(req);
-  if (!key) return apiError(401, "unauthorized", "Missing API key");
-  if (!key.startsWith("cwd_")) return apiError(401, "unauthorized", "Invalid API key");
+  const extracted = extractApiKey(req);
+  if (!extracted.key) {
+    return {
+      response: apiError(
+        401,
+        "unauthorized",
+        extracted.present ? "Invalid API key" : "Missing API key",
+      ),
+      reason: extracted.present ? "bad_prefix" : "missing_key",
+    };
+  }
+  const key = extracted.key;
 
   const hash = await sha256Hex(key);
   const { data, error } = await db
@@ -518,11 +549,25 @@ async function authenticateApiKey(req: Request): Promise<KeyContext | Response> 
     .eq("key_hash", hash)
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data || data.revoked_at) return apiError(401, "unauthorized", "Invalid API key");
+  if (!data) {
+    return {
+      response: apiError(401, "unauthorized", "Invalid API key"),
+      reason: "unknown_key",
+    };
+  }
+  if (data.revoked_at) {
+    return {
+      response: apiError(401, "unauthorized", "Invalid API key"),
+      reason: "revoked_key",
+    };
+  }
 
   const scopes = String(data.scopes ?? "").split(/[,\s]+/).filter(Boolean);
   if (!scopes.includes("press:auth")) {
-    return apiError(403, "forbidden", "This API key is not authorized for Press SSO");
+    return {
+      response: apiError(403, "forbidden", "This API key is not authorized for Press SSO"),
+      reason: "wrong_scope",
+    };
   }
 
   const agencyRows = await exec(
@@ -531,7 +576,10 @@ async function authenticateApiKey(req: Request): Promise<KeyContext | Response> 
   );
   const status = String(agencyRows[0]?.status ?? "active").toLowerCase();
   if (["cancelled", "canceled", "suspended", "archived"].includes(status)) {
-    return apiError(403, "forbidden", "This workspace is no longer active");
+    return {
+      response: apiError(403, "forbidden", "This workspace is no longer active"),
+      reason: "inactive_workspace",
+    };
   }
 
   return { keyId: String(data.id), agencyId: String(data.agency_id) };
@@ -763,7 +811,11 @@ export async function handlePressAuthRequest(req: Request): Promise<Response> {
 
     logRoute = "press.verify";
     const auth = await authenticateApiKey(req);
-    if (auth instanceof Response) return await finish(auth);
+    if ("response" in auth) {
+      // Keep the failure reason in the log route only; never log key material.
+      logRoute = `press.verify.auth_${auth.reason}`;
+      return await finish(auth.response);
+    }
     keyId = auth.keyId;
 
     const limited = await rateCheck(auth.keyId);
