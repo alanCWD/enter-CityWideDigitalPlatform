@@ -1,0 +1,6 @@
+update public.api_keys
+set scopes = 'press:auth'
+where id = 'key_abb1184b'
+  and label = 'CityWide Digital Press'
+  and scopes = 'clients:read'
+  and revoked_at is null;
