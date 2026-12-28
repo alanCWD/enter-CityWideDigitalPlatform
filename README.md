@@ -48,7 +48,7 @@ https://spb-t4n1w2j9jwhhc7h6.supabase.opentrust.net/functions/v1/seo-api
 3. Copy the key immediately — it is shown once and stored hashed. If it is lost, revoke it and create a new one.
 4. **Revoke** works instantly and only affects that key.
 
-Each key is scoped to `clients:read` and belongs to one workspace. Only the workspace super-admin can create or revoke keys; server-side checks enforce this, not just the UI. If a workspace is cancelled, its keys return `403`.
+Each SEO key is scoped to `clients:read` and belongs to one workspace. Press SSO keys use the separate `press:auth` scope (see `docs/press-sso.md`). Only the workspace super-admin can create or revoke keys; server-side checks enforce this, not just the UI. If a workspace is cancelled, its keys return `403`.
 
 ### Authentication
 

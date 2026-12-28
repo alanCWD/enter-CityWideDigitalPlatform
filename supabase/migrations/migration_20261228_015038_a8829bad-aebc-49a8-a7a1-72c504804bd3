@@ -1,0 +1,25 @@
+-- One-time CityWide dashboard sign-in tokens for CityWide Digital Press SSO.
+-- Tokens are short-lived, stored hashed, and consumed by the press-auth function.
+create table if not exists public.press_sso_tokens (
+  id uuid primary key default gen_random_uuid(),
+  token_hash text not null unique,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  client_id text not null,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists press_sso_tokens_expires_idx
+  on public.press_sso_tokens (expires_at);
+
+create index if not exists press_sso_tokens_user_created_idx
+  on public.press_sso_tokens (user_id, created_at desc);
+
+alter table public.press_sso_tokens enable row level security;
+
+revoke all on public.press_sso_tokens from anon, authenticated;
+grant select, insert, update, delete on public.press_sso_tokens to service_role;
+
+comment on table public.press_sso_tokens is
+  'Single-use, short-lived CityWide dashboard sign-in tokens for CityWide Digital Press SSO. Service-role only; tokens are stored hashed.';

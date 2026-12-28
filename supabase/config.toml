@@ -67,6 +67,13 @@ verify_jwt = false
 [functions.staff-handoff]
 verify_jwt = false
 
+# CityWide Digital Press SSO. The Press backend authenticates with a dashboard
+# API key (scope press:auth) and the dashboard browser starts a sign-in with its
+# own session JWT. Both are verified inside the function, so the gateway
+# user-session check is off; the platform still requires an Authorization header.
+[functions.press-auth]
+verify_jwt = false
+
 # Password endpoints. Declared explicitly so the platform manages them as
 # versioned functions rather than default stubs.
 [functions.cw-secure-reset]

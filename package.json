@@ -25,7 +25,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.next.json",
-    "test": "mkdir -p .test-runtime && TMPDIR=\"$PWD/.test-runtime\" node --test --experimental-strip-types \"enter/**/*.test.mjs\" \"src/**/*.test.ts\" \"tests/recorder/*.test.ts\"",
+    "test": "mkdir -p .test-runtime && TMPDIR=\"$PWD/.test-runtime\" node --test --experimental-strip-types \"enter/**/*.test.mjs\" \"src/**/*.test.ts\" \"tests/recorder/*.test.ts\" \"tests/press-auth/*.test.ts\"",
     "test:recorder": "node --experimental-strip-types --test tests/recorder/*.test.ts",
     "pInstall": "pnpm install",
     "prebuild:prod": "pnpm build:app",

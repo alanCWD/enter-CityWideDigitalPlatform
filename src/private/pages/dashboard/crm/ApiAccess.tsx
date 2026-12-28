@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
 
 const API_BASE = `${SUPABASE_URL}/functions/v1/seo-api`;
+const PRESS_AUTH_API = `${SUPABASE_URL}/functions/v1/press-auth`;
 
 interface AgencyRow {
   id: string;
@@ -20,6 +21,7 @@ interface CreatedKey {
   key: string;
   label: string;
   id: string;
+  scopes?: string;
 }
 
 function fmtDate(value: string | null): string {
@@ -59,6 +61,7 @@ export function ApiAccess() {
 
   const [label, setLabel] = useState("");
   const [agencyId, setAgencyId] = useState("citywide");
+  const [scope, setScope] = useState("clients:read");
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<CreatedKey | null>(null);
   const [backfilling, setBackfilling] = useState(false);
@@ -98,8 +101,9 @@ export function ApiAccess() {
       const result = await crm<CreatedKey & { agency_id: string }>("apiKeys.create", {
         label: label.trim(),
         agency_id: agencyId,
+        scopes: scope,
       });
-      setCreated({ key: result.key, label: result.label, id: result.id });
+      setCreated({ key: result.key, label: result.label, id: result.id, scopes: result.scopes });
       setLabel("");
       await load();
     } catch (e) {
@@ -139,12 +143,15 @@ export function ApiAccess() {
 
   const curlSample = `curl -H "Authorization: Bearer $KEY" \\
   "${API_BASE}/clients?per_page=100"`;
+  const pressStartUrl = typeof window !== "undefined"
+    ? `${window.location.origin}/portal/press`
+    : "/portal/press";
 
   return (
     <DashboardLayout>
       <TopBar
         title="API Access"
-        subtitle="Read-only client feed for the SEO monitoring app"
+        subtitle="Server-to-server keys for SEO monitoring and CityWide Digital Press"
         action={isSuperAdmin ? { label: "+ New Key", onClick: () => document.getElementById("new-key-label")?.focus() } : undefined}
       />
 
@@ -166,7 +173,7 @@ export function ApiAccess() {
                 </div>
                 <p className="mb-3 text-xs text-muted-foreground">
                   “{created.label}” is ready. This is the only time the key is shown — it is stored hashed and cannot be
-                  displayed again.
+                  displayed again. Scope: <code className="font-mono text-[11px] text-foreground">{created.scopes ?? "clients:read"}</code>.
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <code className="min-w-0 flex-1 overflow-x-auto rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground">
@@ -189,7 +196,9 @@ export function ApiAccess() {
                 <div>
                   <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">Workspace keys</h3>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Scope <code className="font-mono text-[11px]">clients:read</code> — these keys can never change your CRM.
+                    Scopes: <code className="font-mono text-[11px]">clients:read</code> for the SEO client feed, or{" "}
+                    <code className="font-mono text-[11px]">press:auth</code> for CityWide Digital Press SSO. Keys can
+                    never change your CRM.
                   </p>
                 </div>
                 <button
@@ -209,9 +218,18 @@ export function ApiAccess() {
                       id="new-key-label"
                       value={label}
                       onChange={(e) => setLabel(e.target.value)}
-                      placeholder="Key name — e.g. SEO monitoring"
+                      placeholder="Key name — e.g. Press SSO"
                       className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
                     />
+                    <select
+                      value={scope}
+                      onChange={(e) => setScope(e.target.value)}
+                      aria-label="Key scope"
+                      className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
+                    >
+                      <option value="clients:read">SEO monitoring · clients:read</option>
+                      <option value="press:auth">Press SSO · press:auth</option>
+                    </select>
                     {agencies.length > 1 && (
                       <select
                         value={agencyId}
@@ -249,7 +267,7 @@ export function ApiAccess() {
                   <KeyRound className="mx-auto mb-3 h-6 w-6 text-muted-foreground" />
                   <p className="text-sm font-semibold text-foreground">No API keys yet</p>
                   <p className="mx-auto mt-1 max-w-xs text-xs text-muted-foreground">
-                    Create a key to let the SEO app import this client directory.
+                    Create a key to let the SEO app import this client directory or CityWide Digital Press sign users in.
                   </p>
                 </div>
               ) : (
@@ -281,6 +299,9 @@ export function ApiAccess() {
                           </div>
                           <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                             {k.key_prefix}…
+                            <span className="ml-2 rounded border border-border bg-background px-1.5 py-0.5 font-sans text-[10px]">
+                              {k.scopes}
+                            </span>
                             <span className="ml-2 font-sans">
                               created {fmtDate(k.created_at)} · last used {fmtDate(k.last_used_at)}
                             </span>
@@ -358,6 +379,25 @@ export function ApiAccess() {
                   <CopyButton value={curlSample} label="Copy curl" />
                 </div>
               </div>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-5">
+              <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-foreground">CityWide Digital Press SSO</h3>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Create a key with scope <code className="font-mono text-[11px] text-foreground">press:auth</code>, then
+                enter it in Press as <code className="font-mono text-[11px] text-foreground">CWD_DASHBOARD_API_KEY</code>.
+                Press verifies one-time sign-in tokens at:
+              </p>
+              <div className="mt-3 flex items-center gap-2">
+                <code className="min-w-0 flex-1 overflow-x-auto rounded-lg border border-border bg-background px-3 py-2 font-mono text-[11px] text-foreground">
+                  {PRESS_AUTH_API}
+                </code>
+                <CopyButton value={PRESS_AUTH_API} />
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                Dashboard sign-in start URL:{" "}
+                <code className="break-all font-mono text-[11px] text-foreground">{pressStartUrl}</code>
+              </p>
             </div>
 
             <div className="rounded-2xl border border-border bg-card p-5">

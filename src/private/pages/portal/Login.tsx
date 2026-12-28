@@ -36,9 +36,11 @@ export default function Login() {
 
     // Staff accounts always land in the workspace. Only an explicit staff route
     // is honoured; a saved portal link must not pull an admin back into a
-    // client's portal after signing in.
+    // client's portal after signing in. The Press SSO start URL is valid for
+    // both staff and client accounts.
+    const pressHandoff = from === "/portal/press";
     if (isAdmin || isAgency) {
-      navigate(adminRoute ? from! : "/dashboard", { replace: true });
+      navigate(pressHandoff ? from! : adminRoute ? from! : "/dashboard", { replace: true });
       return;
     }
 

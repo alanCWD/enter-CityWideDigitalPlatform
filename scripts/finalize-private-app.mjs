@@ -20,6 +20,13 @@ if (existsSync(source)) {
 mkdirSync("public/portal", { recursive: true });
 copyFileSync(target, "public/portal/login.html");
 
+// CityWide Digital Press sends users to the dashboard at /portal/press. These
+// fixed entries resolve even while the host's /portal/* rewrite is inactive,
+// and cover hosts that prefer directory indexes over clean .html URLs.
+copyFileSync(target, "public/portal/press.html");
+mkdirSync("public/portal/press", { recursive: true });
+copyFileSync(target, "public/portal/press/index.html");
+
 // Google OAuth returns the browser to /gbp/callback. The host rewrite for the
 // private app's /gbp paths is not always active on every custom domain, so
 // ship the same app shell at the paths Google and the GBP page need.

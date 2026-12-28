@@ -38,6 +38,11 @@ their real paths.
 headers for the app document. The public `robots.txt` disallows the same private
 paths.
 
+The Press SSO start URL `/portal/press` is also copied to
+`dist/portal/press.html` and `dist/portal/press/index.html` from the same app
+shell, so Press can send users there even while the `/portal/*` rewrite is
+inactive.
+
 ## Verify after the rules are active
 
 ```bash

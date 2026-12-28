@@ -3836,6 +3836,43 @@ export type Database = {
         }
         Relationships: []
       }
+      press_sso_tokens: {
+        Row: {
+          client_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          token_hash: string
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          token_hash: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          token_hash?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "press_sso_tokens_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "workspace_member_directory"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       qbo_connection_attempts: {
         Row: {
           created_at: string

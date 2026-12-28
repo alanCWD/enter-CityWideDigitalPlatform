@@ -8,6 +8,7 @@ import { Analytics } from "./pages/dashboard/Analytics";
 import { Leads } from "./pages/dashboard/Leads";
 import PortalLogin from "./pages/portal/Login";
 import PortalSignup from "./pages/portal/Signup";
+import PressAuthorize from "./pages/portal/PressAuthorize";
 import PortalOverview from "./pages/portal/Overview";
 import PortalGBP from "./pages/portal/PortalGBP";
 import PortalSocial from "./pages/portal/PortalSocial";
@@ -127,6 +128,13 @@ export const routers = [
     path: "/portal/connect",
     name: "portal-connect",
     element: <PortalConnect />,
+  },
+  {
+    // Start URL for CityWide Digital Press SSO. Kept under /portal so the
+    // existing private-app rewrite and static fallback pattern apply.
+    path: "/portal/press",
+    name: "press-authorize",
+    element: <Auth><PressAuthorize /></Auth>,
   },
   {
     path: "/portal",

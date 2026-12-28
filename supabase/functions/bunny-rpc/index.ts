@@ -1894,6 +1894,21 @@ async function handle(action: string, payload: Record<string, unknown>, ctx: Aut
         return { error: "This workspace is cancelled — its API keys cannot be used" };
       }
 
+      // Keys are scoped to the server-to-server integration that uses them.
+      // Existing callers send no scopes and keep the original clients:read scope.
+      const allowedScopes = ["clients:read", "press:auth"];
+      const rawScopes = (payload.scopes as string | string[] | undefined) ?? payload.scope;
+      const requestedScopes = (Array.isArray(rawScopes) ? rawScopes : String(rawScopes ?? "").split(","))
+        .map((value) => String(value).trim())
+        .filter(Boolean);
+      const scopes = requestedScopes.length
+        ? [...new Set(requestedScopes.filter((value) => allowedScopes.includes(value)))]
+        : ["clients:read"];
+      if (scopes.length === 0) {
+        return { error: "Unknown API scope. Use clients:read or press:auth." };
+      }
+      const scopeString = scopes.join(",");
+
       const bytes = new Uint8Array(24);
       crypto.getRandomValues(bytes);
       const key = `cwd_live_${Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("")}`;
@@ -1905,11 +1920,11 @@ async function handle(action: string, payload: Record<string, unknown>, ctx: Aut
         label,
         key_prefix: key.slice(0, 16),
         key_hash: await sha256Hex(key),
-        scopes: "clients:read",
+        scopes: scopeString,
       });
       if (error) return { error: error.message };
       // The plaintext key is returned once and never stored.
-      return { id, key, key_prefix: key.slice(0, 16), label, agency_id: agencyId, scopes: "clients:read" };
+      return { id, key, key_prefix: key.slice(0, 16), label, agency_id: agencyId, scopes: scopeString };
     }
     case "apiKeys.revoke": {
       if (!ctx.isSuperAdmin) return { error: "Forbidden: super-admin only" };
