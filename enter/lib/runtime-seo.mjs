@@ -15,9 +15,11 @@ import { evaluation, unassessedBrowserChecks } from "./seo/evaluations.mjs";
 import { observeSiteFiles } from "./seo/site-files.mjs";
 import { metadataChecks } from "./seo/checks/metadata.mjs";
 import { contentCheck, languageCheck, robotsCheck } from "./seo/checks/document.mjs";
+import { headingCheck, landmarkCheck } from "./seo/checks/semantics.mjs";
 import { structuredDataChecks } from "./seo/checks/structured-data.mjs";
 import { localeFromPath } from "./seo/dom.mjs";
 import { createCheckProgress } from "./seo/progress.mjs";
+import { discoverRoutes, notSampled, routeRepresentatives } from "./seo/route-inventory.mjs";
 
 export const RUNTIME_RULES = ["runtime.response.failed", "runtime.social.incomplete"];
 export const RUNTIME_LIMITS = { paths: 16, requests: 32, response_bytes: 1048576, total_bytes: 16777216, request_ms: 5000, total_ms: 30000 };
@@ -55,7 +57,7 @@ async function boundedResponse(url, agent, budget, signal) {
   });
   if (response.status !== 200 || !response.headers.get("content-type")?.toLowerCase().includes("text/html")) {
     await response.body?.cancel();
-    throw new Error(`HTTP ${response.status}; expected 200 text/html without redirects`);
+    throw Object.assign(new Error(`HTTP ${response.status}; expected 200 text/html without redirects`), { http_status: response.status });
   }
   const declaredSize = Number(response.headers.get("content-length"));
   if (declaredSize > RUNTIME_LIMITS.response_bytes) { await response.body?.cancel(); throw new Error("Response exceeds 1 MiB body limit"); }
@@ -70,23 +72,65 @@ async function boundedResponse(url, agent, budget, signal) {
   return { html: body.toString("utf8"), bytes: size, sha256: createHash("sha256").update(body).digest("hex"), robots: response.headers.get("x-robots-tag"), cacheControl: response.headers.get("cache-control") };
 }
 
-export async function checkRuntime({ root = process.cwd(), url, source, paths, signal, scanInventory = false }) {
+// All candidates are concrete, public paths already inside the request cap.
+// Retry another member only after observing a failed document or an old
+// language selector. A later retry cannot consume another group's first turn.
+function documentPlan(eligible, report, inventory) {
+  if (!inventory) return eligible.map(path => ({ path }));
+  const candidates = new Set(eligible);
+  const groups = new Map();
+  for (const group of inventory.groups) {
+    const paths = group.samples.map(sample => sample.path).filter(path => candidates.has(path));
+    for (const path of paths) groups.set(path, paths);
+  }
+  return [...routeRepresentatives(eligible, { ...report, route_inventory: inventory })].map(path => ({
+    path, remaining: groups.get(path).filter(value => value !== path),
+  }));
+}
+
+async function observe(pathname, agent, { target, budget, signal, ctx }) {
+  const evidence = { path: pathname, agent: agent.name, checked_at: new Date().toISOString() };
+  signal?.throwIfAborted();
+  try {
+    const response = await boundedResponse(`${target}${pathname}`, agent, budget, signal);
+    const { document } = parseHTML(response.html);
+    const head = readHead(document);
+    head.noindex ||= /\b(?:noindex|none)\b/i.test(response.robots || "");
+    const page = { file: null, path: pathname, document, head, isEntry: isLanguageEntryPage(pathname, head, ctx), locale: localeFromPath(pathname, ctx), shouldIndex: ctx.indexable && !head.noindex };
+    return { page, sample: { ...evidence, status: "checked", http_status: 200, body_bytes: response.bytes, body_sha256: response.sha256, x_robots_tag: response.robots, cache_control: response.cacheControl } };
+  } catch (error) {
+    signal?.throwIfAborted();
+    const reason = error.name === "TimeoutError" || error.name === "AbortError" ? "Request timed out within the bounded runtime budget" : error.message;
+    return { sample: { ...evidence, status: "unassessed", reason, http_status: error.http_status } };
+  }
+}
+
+export async function checkRuntime({ root = process.cwd(), url, source, paths, signal, scanInventory = false, audit = false }) {
   const limits = scanInventory ? RUNTIME_SCAN_LIMITS : RUNTIME_LIMITS;
   const target = trustedLocalTarget(url, source);
-  validateRuntimePaths(paths, limits.paths);
+  const inventoryOnly = audit && scanInventory && Array.isArray(paths) && paths.length === 0;
+  if (!inventoryOnly) validateRuntimePaths(paths, limits.paths);
   const policy = loadRenderPolicy(root);
   const artifact = readArtifact(root);
   if (!policy || artifact?.kind !== "server") throw new Error("Runtime SEO requires an explicit server render policy and successful built server artifact");
   validateBuiltArtifact(root, artifact, policy);
   const ctx = loadSiteContext({ root });
   const report = unassessedRuntimeReport(root, artifact, ctx);
+  if (ctx.siteIndexing === "noindex") report.site.seo_disabled = true;
   const files = observeSiteFiles(path.resolve(root, artifact.assets));
   const budget = { requests: 0, maxRequests: limits.requests, bytes: 0, deadline: Date.now() + RUNTIME_LIMITS.total_ms };
   const issues = [];
   const evaluations = [];
   const checks = [...metadataChecks, contentCheck, languageCheck, robotsCheck, ...structuredDataChecks];
+  // A link preview may have a different body. Only check page structure on the document.
+  const documentChecks = [...checks, headingCheck, landmarkCheck];
   const eligiblePaths = paths.filter(pathname => renderPolicyAllowsSeo(policy, pathname));
-  const total = eligiblePaths.length * (RUNTIME_AGENTS.length * (checks.filter(check => check.page).length + 1) + RUNTIME_AGENTS.filter(agent => agent.name === "link-preview").length) + RUNTIME_AGENTS.length * checks.filter(check => check.site).length;
+  const inventory = audit && discoverRoutes({ root, report: { ...report, pages: eligiblePaths.map(path => ({ path })) }, policy, artifact });
+  const queue = documentPlan(eligiblePaths, report, inventory);
+  const checksFor = agent => agent.name === "document" ? documentChecks : checks;
+  const total = queue.length * RUNTIME_AGENTS.reduce((sum, agent) =>
+    sum + checksFor(agent).filter(check => check.page).length + 1 + Number(agent.name === "link-preview"), 0)
+    + RUNTIME_AGENTS.length * checks.filter(check => check.site).length;
   const progress = createCheckProgress({ root, phase: "runtime_checks", total });
   const record = (receipt, found = []) => { evaluations.push(receipt); progress.receipt(receipt, found.map(issue => ({ ...issue, source: "runtime", ...(receipt.agent ? { agent: receipt.agent } : {}) }))); };
   const responseCheck = { name: "runtime-response", rules: ["runtime.response.failed"] };
@@ -94,57 +138,68 @@ export async function checkRuntime({ root = process.cwd(), url, source, paths, s
   const pages = [];
   const samples = [];
   const checkedPages = new Map(RUNTIME_AGENTS.map(agent => [agent.name, []]));
-  let excluded = 0;
-  for (const pathname of paths) {
-    if (!renderPolicyAllowsSeo(policy, pathname)) { excluded += 1; continue; }
+  for (const group of queue) {
+    let pathname = group.path;
     for (const agent of RUNTIME_AGENTS) {
-      const evidence = { path: pathname, agent: agent.name, checked_at: new Date().toISOString() };
-      signal?.throwIfAborted();
-      try {
-        const response = await boundedResponse(`${target}${pathname}`, agent, budget, signal);
-        const { document } = parseHTML(response.html);
-        const head = readHead(document);
-        head.noindex ||= /\b(?:noindex|none)\b/i.test(response.robots || "");
-        const page = { file: null, path: pathname, document, head, isEntry: isLanguageEntryPage(pathname, head, ctx), locale: localeFromPath(pathname, ctx), shouldIndex: ctx.indexable && !head.noindex };
-        issues.push(...runChecks([page], ctx, {}, checks.map(check => ({ ...check, site: undefined })), { evaluations, source: "runtime", agent: agent.name, onCheck: (receipt, found) => progress.receipt(receipt, found.map(issue => ({ ...issue, source: "runtime", agent: agent.name }))) }).map(issue => ({ ...issue, source: "runtime", agent: agent.name })));
-        checkedPages.get(agent.name).push(page);
-        record(evaluation(responseCheck, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: "passed" }));
-        // The language selector at "/" is never shared; the static open-graph check exempts it the same way.
-        if (agent.name === "link-preview" && page.isEntry) record(evaluation(socialCheck, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: "not_applicable", reason: "language_entry_page" }));
-        else if (agent.name === "link-preview") {
-          const incomplete = !head.title || !head.description || !head.ogTitle || !head.ogDescription || ["title", "description", "card"].some(field => !document.querySelector(`meta[name="twitter:${field}"]`)?.getAttribute("content")?.trim());
-          if (incomplete) issues.push(makeIssue("runtime.social.incomplete", { page: pathname, source: "runtime", agent: agent.name }));
-          record(evaluation(socialCheck, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: incomplete ? "issues" : "passed", issueRuleIds: incomplete ? socialCheck.rules : [] }), incomplete ? [makeIssue("runtime.social.incomplete", { page: pathname })] : []);
+      let result = await observe(pathname, agent, { target, budget, signal, ctx });
+      samples.push(result.sample);
+      if (audit && agent.name === "document") {
+        if (!result.page || result.page.isEntry) {
+          if (!group.fallback || result.page) group.fallback = result;
+          if (group.remaining.length && budget.requests < budget.maxRequests && budget.bytes < limits.total_bytes && Date.now() < budget.deadline) {
+            const [next] = routeRepresentatives(group.remaining, { ...report, route_inventory: inventory });
+            queue.push({ path: next, remaining: group.remaining.filter(path => path !== next), fallback: group.fallback });
+            break;
+          }
+          // If no candidate worked, report the preferred failure just once.
+          result = group.fallback;
+          pathname = result.sample.path;
+        } else if (group.fallback?.page?.isEntry) {
+          Object.assign(group.fallback.sample, { status: "unassessed", reason: "Legacy language selector" });
         }
-        if (agent.name === "document") pages.push({
-          path: pathname,
-          file: null,
-          route_id: head.routeId,
-          page_name: head.pageName,
-          lang: head.lang,
-          title: head.title,
-          description: head.description,
-          canonical: head.canonical,
-          indexing: head.noindex ? "noindex" : "index",
-          og_image: head.ogImage,
-          og_title: head.ogTitle,
-          og_description: head.ogDescription,
-          og_site_name: head.ogSiteName,
-          structured_data: head.jsonLd.length,
-        });
-        samples.push({ ...evidence, status: "checked", http_status: 200, body_bytes: response.bytes, body_sha256: response.sha256, x_robots_tag: response.robots, cache_control: response.cacheControl });
-      } catch (error) {
-        signal?.throwIfAborted();
-        if (error.checkExecution) throw error;
-        const reason = error.name === "TimeoutError" || error.name === "AbortError" ? "Request timed out within the bounded runtime budget" : error.message;
-        issues.push(makeIssue("runtime.response.failed", { page: pathname, source: "runtime", agent: agent.name, evidence: reason }));
-        samples.push({ ...evidence, status: "unassessed", reason });
-        record(evaluation(responseCheck, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: "unassessed", reason: "runtime_response_unavailable", issueRuleIds: responseCheck.rules }), [makeIssue("runtime.response.failed", { page: pathname, evidence: reason })]);
-        for (const check of checks.filter(check => check.page)) record(evaluation(check, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: "unassessed", reason: "runtime_response_unavailable" }));
-        if (agent.name === "link-preview") record(evaluation(socialCheck, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: "unassessed", reason: "runtime_response_unavailable" }));
       }
+      if (!result.page) {
+        const { reason } = result.sample;
+        issues.push(makeIssue("runtime.response.failed", { page: pathname, source: "runtime", agent: agent.name, evidence: reason }));
+        record(evaluation(responseCheck, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: "unassessed", reason: "runtime_response_unavailable", issueRuleIds: responseCheck.rules }), [makeIssue("runtime.response.failed", { page: pathname, evidence: reason })]);
+        for (const check of checksFor(agent).filter(check => check.page)) record(evaluation(check, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: "unassessed", reason: "runtime_response_unavailable" }));
+        if (agent.name === "link-preview") record(evaluation(socialCheck, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: "unassessed", reason: "runtime_response_unavailable" }));
+        if (audit && agent.name === "document") break;
+        continue;
+      }
+      const { page } = result;
+      const { head, document } = page;
+      issues.push(...runChecks([page], ctx, {}, checksFor(agent).map(check => ({ ...check, site: undefined })), { evaluations, source: "runtime", agent: agent.name, onCheck: (receipt, found) => progress.receipt(receipt, found.map(issue => ({ ...issue, source: "runtime", agent: agent.name }))) }).map(issue => ({ ...issue, source: "runtime", agent: agent.name })));
+      checkedPages.get(agent.name).push(page);
+      record(evaluation(responseCheck, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: "passed" }));
+      // The language selector at "/" is never shared; the static open-graph check exempts it the same way.
+      if (agent.name === "link-preview" && page.isEntry) record(evaluation(socialCheck, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: "not_applicable", reason: "language_entry_page" }));
+      else if (agent.name === "link-preview") {
+        const incomplete = !head.title || !head.description || !head.ogTitle || !head.ogDescription || ["title", "description", "card"].some(field => !document.querySelector(`meta[name="twitter:${field}"]`)?.getAttribute("content")?.trim());
+        if (incomplete) issues.push(makeIssue("runtime.social.incomplete", { page: pathname, source: "runtime", agent: agent.name }));
+        record(evaluation(socialCheck, { source: "runtime", scope: "page", page: pathname, agent: agent.name, status: incomplete ? "issues" : "passed", issueRuleIds: incomplete ? socialCheck.rules : [] }), incomplete ? [makeIssue("runtime.social.incomplete", { page: pathname })] : []);
+      }
+      if (agent.name === "document") pages.push({
+        path: pathname,
+        ...(page.isEntry ? { language_entry: true } : {}),
+        file: null,
+        route_id: head.routeId,
+        page_name: head.pageName,
+        lang: head.lang,
+        title: head.title,
+        description: head.description,
+        canonical: head.canonical,
+        indexing: head.noindex ? "noindex" : "index",
+        ...(head.indexingIntent === "noindex" ? { seo_disabled: true } : {}),
+        og_image: head.ogImage,
+        og_title: head.ogTitle,
+        og_description: head.ogDescription,
+        og_site_name: head.ogSiteName,
+        structured_data: head.jsonLd.length,
+      });
     }
   }
+  const sampled = new Set(samples.map(sample => sample.path));
   for (const [agent, agentPages] of checkedPages) {
     issues.push(...runChecks(agentPages, ctx, {}, checks.map(check => ({ ...check, page: undefined })), { evaluations, source: "runtime", agent, onCheck: (receipt, found) => progress.receipt(receipt, found.map(issue => ({ ...issue, source: "runtime", agent }))) }).map(issue => ({ ...issue, source: "runtime", agent })));
   }
@@ -154,19 +209,27 @@ export async function checkRuntime({ root = process.cwd(), url, source, paths, s
     rendering: artifact.routes.find((fact) => routeKey(fact.path) === routeKey(route.path))?.rendering ?? "unknown",
     reason: route.path.includes("[") ? "Dynamic parameter space is unknown; concrete URL samples do not establish complete coverage" : samples.filter((sample) => matchingRoutes({ routes: [route] }, sample.path).length && sample.status === "checked").length === RUNTIME_AGENTS.length ? null : "No complete document and link-preview sample",
   })).filter((route) => route.reason);
+  if (audit) {
+    const missing = new Map(unassessed.map(route => [route.path, route]));
+    for (const path of eligiblePaths) if (!sampled.has(path)) {
+      if (missing.has(path)) missing.get(path).reason = notSampled;
+      else unassessed.push({ path, reason: notSampled, rendering: "unknown" });
+    }
+  }
   report.coverage = {
-    ...report.coverage, status: pages.length > 0 ? "partial" : "unknown",
-    reason: "EXPLICIT_RUNTIME_SAMPLES_ONLY", requested_samples: paths.length, excluded_paths: excluded,
+    ...report.coverage, status: inventoryOnly || pages.length > 0 ? "partial" : "unknown",
+    reason: "EXPLICIT_RUNTIME_SAMPLES_ONLY", requested_samples: audit ? sampled.size : paths.length, excluded_paths: paths.length - eligiblePaths.length,
     checked_pages: pages.length, checked_responses: samples.filter((sample) => sample.status === "checked").length,
     requests: budget.requests, body_bytes: budget.bytes, limits, unassessed_routes: unassessed,
     unassessed_checks: ["complete dynamic URL discovery", "sitemap enumeration", "browser hydration", "AI Markdown twins", "production CDN behavior"],
   };
+  if (inventoryOnly) report.coverage.unassessed_checks.push("No concrete public URL was found for the declared routes");
   report.coverage.known_routes = publicRoutes.length;
-  report.coverage.sampled_urls = [...new Set(samples.map(sample => sample.path))];
+  report.coverage.sampled_urls = [...sampled];
   report.coverage.limitations = report.coverage.unassessed_checks;
   report.provenance = { ...report.provenance, checked_at: new Date().toISOString(), target, source, policy_sha256: createHash("sha256").update(readFileSync(path.join(root, "enter.render.json"))).digest("hex"), user_agents: RUNTIME_AGENTS };
   report.files = files;
-  const unrun = CHECKS.filter(check => !checks.includes(check));
+  const unrun = CHECKS.filter(check => !documentChecks.includes(check));
   report.checks = [...evaluations, ...unassessedBrowserChecks(pages.map(page => page.path)),
     ...unrun.flatMap(check => [
       ...(check.site ? [evaluation(check, { source: "runtime", scope: "site", status: "unassessed", reason: "requires_static_artifact_checks" })] : []),

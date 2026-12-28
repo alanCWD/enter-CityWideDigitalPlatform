@@ -53,7 +53,7 @@ export function verifiedLogicalOrigin(site, env = process.env) {
   } catch { return null; }
 }
 
-function ephemeralTls(logicalOrigin, directory) {
+export function ephemeralTls(logicalOrigin, directory) {
   if (!directory) throw new Error("An owned TLS directory is required for logical audit mapping");
   mkdirSync(directory, { mode: 0o700 });
   const cleanup = () => rmSync(directory, { recursive: true, force: true });

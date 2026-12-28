@@ -8,7 +8,7 @@ export const PROGRESS_MAX_CHECKS = 1000000;
 
 export function createCheckProgress({ root = process.cwd(), phase, total, resume = false, env = process.env } = {}) {
   const file = env.ENTER_SEO_PROGRESS_FILE;
-  if (!file) return { receipt() {}, enginePhase() {} };
+  if (!file) return { receipt() {}, enginePhase() {}, pages() {} };
   const scanId = env.ENTER_SEO_SCAN_ID, commit = env.ENTER_SEO_COMMIT;
   if (!/^[a-zA-Z0-9_-]{1,80}$/.test(scanId || "") || !/^[a-f0-9]{40}$/.test(commit || "") || file !== `.enter-seo-progress-${scanId}.json` || !["build_and_checks", "runtime_checks"].includes(phase) || !Number.isInteger(total) || total < 0 || total > PROGRESS_MAX_CHECKS) throw new Error("Invalid SEO progress identity or plan");
   let state = { schema_version: 1, scan_id: scanId, commit, stage: phase, sequence: 0, completed_checks: 0, total_checks: total, checks: [], issues: [], truncated: false };
@@ -33,6 +33,17 @@ export function createCheckProgress({ root = process.cwd(), phase, total, resume
   };
   flush();
   return {
+    pages(completed, totalPages) {
+      if (!Number.isInteger(completed) || !Number.isInteger(totalPages) || completed < 0 || completed > totalPages || totalPages < 1 || totalPages > 10000) throw new Error("Invalid SEO page progress");
+      state.completed_pages = completed;
+      state.total_pages = totalPages;
+      delete state.phase;
+      delete state.phase_status;
+      delete state.route_path;
+      state.sequence += 1;
+      if (state.sequence > PROGRESS_MAX_CHECKS) throw new Error("SEO progress invocation limit exceeded");
+      flush();
+    },
     enginePhase(name, status, routePath) {
       if (!["lighthouse", "seomator", "enter_seo_merge"].includes(name) || !["running", "completed", "failed", "unavailable"].includes(status)) throw new Error("Invalid audit engine phase");
       if (routePath) state.route_path = routePath;

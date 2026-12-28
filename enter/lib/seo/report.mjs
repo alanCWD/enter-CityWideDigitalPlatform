@@ -10,9 +10,11 @@ import { CHECKS } from "./checks/index.mjs";
 import { hreflangCheck } from "./checks/metadata.mjs";
 import { localeFromPath } from "./dom.mjs";
 import { auditScore, engineeringFindings } from "./audit.mjs";
-import { BROWSER_CHECKS, evaluation, unassessedBrowserChecks } from "./evaluations.mjs";
+import { evaluation, unassessedBrowserChecks } from "./evaluations.mjs";
 import { observeSiteFiles } from "./site-files.mjs";
 import { createCheckProgress } from "./progress.mjs";
+import { discoverRoutes } from "./route-inventory.mjs";
+import { staticAuditPlan } from "./static-batches.mjs";
 
 function collectChecks(ctx, artifact, { evaluations = [], source = "static", agent, onCheck } = {}, retain = issues => issues) {
   const issues = [];
@@ -71,40 +73,27 @@ function readArtifactPage(distDir, { file, path: pagePath }, ctx) {
   };
 }
 
-function scanArtifact(distDir, ctx, { visitPage, afterPages }) {
-  const entries = listPages(distDir);
-  const artifact = { distDir, markdown: new Map(), noindexPaths: new Set() };
-  const root = process.env.ENTER_SEO_PROGRESS_FILE && !ctx.defaultLocaleAtRoot && entries.find(page => page.path === "/");
-  // Progress needs the root's entry status up front. Reuse its parse in order.
-  let parsedRoot = root ? readArtifactPage(distDir, root, ctx) : null;
-  const entryCount = parsedRoot?.isEntry ? 1 : 0;
-  const planned = CHECKS.reduce((count, check) => count + (check.page ? entries.length : 0) + (check.site ? 1 : 0), 0) + BROWSER_CHECKS.length * (entries.length - entryCount);
+function artifactChecks(ctx, artifact, count) {
+  const planned = CHECKS.reduce((n, check) => n + (check.page ? count : 0) + (check.site ? 1 : 0), 0);
   const progress = createCheckProgress({ root: ctx.root, phase: "build_and_checks", total: planned });
   const runs = CHECKS.map(check => ({ check, ...collectChecks(ctx, artifact, { onCheck: progress.receipt }, structuredClone) }));
   const pageRuns = runs.filter(({ check }) => check.page && check !== hreflangCheck);
-  const pages = entries.map(entry => {
-    const parsed = entry === root ? parsedRoot : readArtifactPage(distDir, entry, ctx);
-    if (entry === root) parsedRoot = null;
-    const { document, head, ...page } = parsed;
-    visitPage?.(entry, document, head);
-    const { file, path: pagePath } = entry;
-    const markdownFile = markdownFileFor(file);
-    const markdownPath = path.join(distDir, markdownFile);
+  function checkPage(parsed) {
+    const markdownFile = markdownFileFor(parsed.file);
+    const markdownPath = path.join(artifact.distDir, markdownFile);
     if (existsSync(markdownPath)) artifact.markdown.set(markdownFile, readFileSync(markdownPath, "utf8"));
-    if (head.noindex) artifact.noindexPaths.add(pathKey(pagePath));
     for (const { check, run } of pageRuns) run(check, "page", parsed);
     artifact.markdown.clear();
-    const { jsonLd, ...headFacts } = head;
-    // Copy parser strings that can otherwise keep the full HTML alive.
-    return structuredClone({ ...page, head: headFacts, structuredData: jsonLd.length });
-  });
-  afterPages?.();
-  for (const { check, run } of runs) {
-    // Hreflang completeness needs the noindex paths from the entire export.
-    if (check === hreflangCheck) for (const page of pages) run(check, "page", page);
-    if (check.site) run(check, "site", pages);
   }
-  return { pages, checks: runs.flatMap(({ evaluations }) => evaluations), issues: sortIssues(runs.flatMap(({ issues }) => issues)) };
+  function finish(pages, targets) {
+    for (const { check, run } of runs) {
+      // Hreflang completeness needs the noindex paths from the entire export.
+      if (check === hreflangCheck) for (const page of targets) run(check, "page", page);
+      if (check.site) run(check, "site", pages);
+    }
+    return { checks: runs.flatMap(({ evaluations }) => evaluations), issues: sortIssues(runs.flatMap(({ issues }) => issues)) };
+  }
+  return { checkPage, finish };
 }
 
 /**
@@ -112,9 +101,33 @@ function scanArtifact(distDir, ctx, { visitPage, afterPages }) {
  * @param {string} distDir
  * @param {ReturnType<import("../site-context.mjs").loadSiteContext>} ctx
  */
-export function checkArtifact(distDir, ctx, scan = {}) {
+export function checkArtifact(distDir, ctx, { policy, artifact: build, routeAudit = false, visitPage, afterPages } = {}) {
   const files = observeSiteFiles(distDir);
-  const { pages, checks, issues } = scanArtifact(distDir, ctx, scan);
+  const mounts = process.env.ENTER_SEO_MOUNTS?.split(",").filter(Boolean) ?? [];
+  const entries = listPages(distDir);
+  const artifact = { distDir, markdown: new Map(), noindexPaths: new Set() };
+  const links = new Set();
+  // The build gate checks pages as it generates their markdown. Route audits
+  // first need the whole inventory, so only re-open selected documents below.
+  let runs = routeAudit ? null : artifactChecks(ctx, artifact, entries.length);
+  const pages = entries.map(entry => {
+    const parsed = readArtifactPage(distDir, entry, ctx);
+    const { document, head, ...page } = parsed;
+    visitPage?.(entry, document, head);
+    if (head.noindex) artifact.noindexPaths.add(pathKey(page.path));
+    if (ctx.root && ctx.origin && !head.noindex && links.size <= 1024) {
+      for (const node of document.querySelectorAll("a[href]")) {
+        const url = URL.parse(node.getAttribute("href"), ctx.origin + page.path);
+        if (url?.origin === ctx.origin && !url.search && !url.username && !url.password) links.add(url.pathname);
+        if (links.size > 1024) break;
+      }
+    }
+    runs?.checkPage(parsed);
+    const { jsonLd, ...headFacts } = head;
+    // Copy parser strings that can otherwise keep the full HTML alive.
+    return structuredClone({ ...page, head: headFacts, structuredData: jsonLd.length });
+  });
+  afterPages?.();
 
   const report = {
     schema_version: 1,
@@ -127,13 +140,15 @@ export function checkArtifact(distDir, ctx, scan = {}) {
       origin_source: ctx.originSource,
       environment: ctx.environment,
       indexable: ctx.indexable,
+      ...(ctx.siteIndexing === "noindex" ? { seo_disabled: true } : {}),
       languages: ctx.languages,
+      fallback_language: ctx.fallbackLanguage,
     },
     coverage: { target_pages: pages.length, checked_pages: pages.length, coverage_complete: true },
     files,
-    checks: [...checks, ...unassessedBrowserChecks(pages.map(page => page.path))],
     pages: pages.map((page) => ({
       path: page.path,
+      ...(page.isEntry ? { language_entry: true } : {}),
       file: page.file,
       route_id: page.head.routeId,
       page_name: page.head.pageName,
@@ -142,17 +157,37 @@ export function checkArtifact(distDir, ctx, scan = {}) {
       description: page.head.description,
       canonical: page.head.canonical,
       indexing: page.head.noindex ? "noindex" : "index",
+      ...(page.head.indexingIntent === "noindex" ? { seo_disabled: true } : {}),
       og_image: page.head.ogImage,
       og_title: page.head.ogTitle,
       og_description: page.head.ogDescription,
       og_site_name: page.head.ogSiteName,
       structured_data: page.structuredData,
-      issue_count: issues.filter((item) => item.page === page.path).length,
+      issue_count: 0,
     })),
-    summary: summarize(issues),
     score: auditScore(null, "artifact", ctx),
-    issues,
   };
+  if (ctx.root) {
+    report.route_inventory = discoverRoutes({ root: ctx.root, report, policy, artifact: build, links, mounts });
+  }
+  // Sitemap and alternate-language checks need the full export. Per-page
+  // rules use the same eligible paths as the browser and scoring engines.
+  let pageTargets = pages;
+  if (routeAudit) {
+    const selected = new Set(staticAuditPlan(report, policy, mounts).paths);
+    pageTargets = pages.filter(page => selected.has(page.path));
+    runs = artifactChecks(ctx, artifact, pageTargets.length);
+    for (const entry of pageTargets) runs.checkPage(readArtifactPage(distDir, entry, ctx));
+  }
+  const { checks, issues } = runs.finish(pages, pageTargets);
+  report.issues = issues;
+  report.checks = [...checks, ...unassessedBrowserChecks(pageTargets.map(page => page.path))];
+  report.summary = summarize(report.issues);
+  const byPath = new Map(report.pages.map(page => [page.path, page]));
+  for (const issue of report.issues) {
+    const page = byPath.get(issue.page);
+    if (page) page.issue_count++;
+  }
   report.engineering = engineeringFindings(report);
   return report;
 }

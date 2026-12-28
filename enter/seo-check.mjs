@@ -77,7 +77,7 @@ if (isMain(import.meta.url)) {
     } else {
       const distDir = path.join(root, artifact?.assets || "dist");
       if (!existsSync(path.join(distDir, "index.html"))) throw new Error("dist/ not found — run pnpm build, pnpm build:prod or pnpm seo:verify first");
-      report = checkArtifact(distDir, loadSiteContext({ root }));
+      report = checkArtifact(distDir, loadSiteContext({ root }), { policy, artifact, routeAudit: process.env.ENTER_SEO_BATCH === "1" });
     }
   } catch (error) {
     console.error(`enter-seo: ${error.message}`);

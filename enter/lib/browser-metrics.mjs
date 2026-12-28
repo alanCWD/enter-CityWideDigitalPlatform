@@ -47,7 +47,9 @@ export const OBSERVER_SCRIPT = `(() => {
   let windowEntries = [];
   const observe = (type, handle) => {
     try {
+      if (!PerformanceObserver.supportedEntryTypes?.includes(type)) return;
       new PerformanceObserver((list) => list.getEntries().forEach(handle)).observe({ type, buffered: true });
+      state.supported.push(type);
     } catch (_) {}
   };
   observe("largest-contentful-paint", (entry) => { state.lcp = entry.startTime; });

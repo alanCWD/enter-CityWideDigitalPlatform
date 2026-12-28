@@ -5,7 +5,7 @@
 // the browser checks (BROWSER_RULES in ../browser-metrics.mjs).
 
 /** Bumped whenever rules or scoring change; reported as `generator.version`. */
-export const SEO_CHECKER_VERSION = 10;
+export const SEO_CHECKER_VERSION = 11;
 
 export const RULES = {
   "content.empty": ["blocker", "technical", "project_code", "The prerendered HTML has no readable text in <main>."],
@@ -60,6 +60,7 @@ export const RULES = {
   "runtime.js_error": ["error", "technical", "project_code", "An uncaught JavaScript error occurred while the page loaded."],
   "runtime.resource_failed": ["warning", "technical", "project_code", "A same-origin resource failed to load (HTTP 4xx/5xx)."],
   "ai.markdown.missing": ["error", "ai", "platform", "Markdown twin for AI readers was not generated."],
+  "ai.markdown.readability": ["warning", "ai", "platform", "Markdown contains adjacent links or a heading embedded in a list line. Check the rendered content."],
   "ai.markdown.empty": ["error", "ai", "project_code", "Markdown twin has no body content."],
   "ai.markdown.noindex_twin": ["error", "ai", "project_code", "A noindex page has a public Markdown twin; HTML and Markdown must follow the same indexing policy."],
   "ai.content_signal.missing": ["warning", "ai", "platform", "_headers has no Content-Signal for AI usage preferences."],

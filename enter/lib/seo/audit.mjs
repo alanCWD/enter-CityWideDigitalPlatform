@@ -99,6 +99,34 @@ export function mergeSeomatorIntoPc(pc, final, { issueLimit = 40, passLimit = 50
   return merged;
 }
 
+const validLighthouseScore = score => Number.isFinite(score) && score >= 0 && score <= 1;
+
+// A missing Lighthouse result must not suppress a separately verified SEOmator
+// report. Reuse the Concat conversion without inventing a Lighthouse receipt.
+export function combineAuditResults(lighthouse, final) {
+  const pc = lighthouse ? structuredClone(lighthouse) : { categories: {}, audits: {}, requestedUrl: final?.url };
+  for (const [id, category] of Object.entries(pc.categories)) {
+    if (!validLighthouseScore(category?.score)) delete pc.categories[id];
+  }
+  // Resolve each engine's references in its own namespace. The legacy pc
+  // artifact uses a flat map and a SEOmator ID may also be a Lighthouse ID.
+  const clear = buildClearAggregation(pc);
+  clear.dimensions = clear.dimensions.filter(dimension => dimension.id !== "seo");
+  // Concat clamps scores for display. Check the original browser values before
+  // exposing a finding, without changing the native category or raw receipt.
+  for (const dimension of clear.dimensions) {
+    dimension.issues = dimension.issues.filter(({ id }) => {
+      const audit = pc.audits[id];
+      return validLighthouseScore(audit.score) && audit.scoreDisplayMode !== "error" && !audit.errorMessage;
+    });
+  }
+  if (!Number.isFinite(final?.scores.seo)) return { clear };
+  const merged = mergeSeomatorIntoPc(pc, final);
+  const [seo] = buildAuditDimensions({ categories: { seo: merged.categories.seo }, audits: merged.audits });
+  clear.dimensions.unshift(seo);
+  return { clear, merged: lighthouse ? merged : undefined };
+}
+
 export function normalizeAuditScore(score) { return numeric(score) ? Math.floor(Math.max(0, Math.min(1, Number(score))) * 100 + 0.5) : 0; }
 export function auditStatus(score) { return score >= 90 ? "passed" : score >= 60 ? "warning" : "issue"; }
 export function buildAuditDimensions(pc) {
@@ -135,9 +163,11 @@ function requireCurrentAudit(audit) {
   }
   const p = audit.provenance;
   const logical = p?.logical_origin;
-  if (!p || !Object.hasOwn(p, "logical_origin") || p.transport !== "exact-loopback" ||
+  const published = p?.source === "published";
+  if (!p || !Object.hasOwn(p, "logical_origin") || p.transport !== (published ? "guarded-https" : "exact-loopback") ||
+      (published && (!logical || !/^[0-9a-f]{40}$/.test(p.published_commit))) ||
       p.public_tls !== "unassessed" || p.public_cdn !== "unassessed" ||
-      p.network_mapping !== (logical === null ? "exact-loopback-v1" : "verified-origin-to-owned-loopback-v1") ||
+      p.network_mapping !== (published ? "verified-public-https-v1" : logical === null ? "exact-loopback-v1" : "verified-origin-to-owned-loopback-v1") ||
       p.logical_origin_source !== (logical === null ? "unassessed" : "host-site-origin")) {
     throw new Error("Incomplete enter-seo audit provenance. Run pnpm seo:audit to generate a new report.");
   }
@@ -169,7 +199,7 @@ export function requireCurrentReport(report) {
     if (!Array.isArray(report.route_audits) || !Array.isArray(report.route_audit_failures)) throw new Error("Invalid enter-seo route inventory");
     for (const audit of report.route_audits) {
       requireCurrentAudit(audit);
-      const pathname = new URL(audit.url).pathname;
+      const pathname = audit.provenance.requested_path ?? new URL(audit.url).pathname;
       if (paths.has(pathname)) throw new Error("Duplicate enter-seo route outcome");
       paths.add(pathname);
     }

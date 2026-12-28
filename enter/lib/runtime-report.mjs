@@ -16,7 +16,7 @@ export function unassessedRuntimeReport(root, artifact, ctx) {
     generated_at: new Date().toISOString(),
     generator: { name: "enter-runtime-seo-check", version: SEO_CHECKER_VERSION },
     source: { commit: ctx.sourceCommit ?? null },
-    site: { origin: ctx.origin, origin_source: ctx.originSource, environment: ctx.environment, indexable: ctx.indexable, languages: ctx.languages },
+    site: { origin: ctx.origin, origin_source: ctx.originSource, environment: ctx.environment, indexable: ctx.indexable, languages: ctx.languages, fallback_language: ctx.fallbackLanguage },
     coverage: { status: "unknown", reason: "SEO_RUNTIME_UNAVAILABLE", target_pages: null, checked_pages: 0, coverage_complete: false, route_count: artifact.routes?.length ?? null, known_routes: null, sampled_urls: [], limitations: ["Runtime responses have not been assessed"], unassessed_routes: [] },
     provenance: {
       artifact_kind: "server", adapter: artifact.adapter, runtime: artifact.runtime,

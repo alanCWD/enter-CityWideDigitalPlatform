@@ -3,15 +3,21 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, w
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
-import { findChrome } from "../cdp.mjs";
+import { findChrome, resolveDistFile } from "../cdp.mjs";
+import { attr, parsePage } from "../pages.mjs";
 import { containedPath, regularBytes, sha256, writeContainedFile } from "../runtime-files.mjs";
 import { parseStrictJson } from "../strict-json.mjs";
 import { createCheckProgress } from "./progress.mjs";
-import { aggregateSeomator, buildClearAggregation, CONCAT_FORMULA, AUDIT_ENGINE, AUDIT_METHOD, AUDIT_SCHEMA_VERSION, CONCAT_REFERENCE_COMMIT, mergeSeomatorIntoPc, SEOMATOR_CATEGORIES } from "./audit.mjs";
+import { directNoindex, sameDisplayURL } from "./audit-path.mjs";
+import { probePage } from "./client-page-probe.mjs";
+import { observeLivePage } from "./live-probe.mjs";
+import { liveTransport } from "./live-transport.mjs";
+import { PAGE_TIMEOUT_MS } from "./page-budget.mjs";
+import { aggregateSeomator, combineAuditResults, CONCAT_FORMULA, AUDIT_ENGINE, AUDIT_METHOD, AUDIT_SCHEMA_VERSION, CONCAT_REFERENCE_COMMIT, SEOMATOR_CATEGORIES } from "./audit.mjs";
 import { canonicalLogicalOrigin, confinedChromeFlags, exactLoopbackUrl, loopbackTransport } from "./audit-network.mjs";
 
 export const AUDIT_VERSIONS = { lighthouse: "12.8.2", seomator: "3.0.1" };
-export const AUDIT_LIMITS = { engine_ms: 180000, raw_report_bytes: 32 * 1024 * 1024, raw_total_bytes: 64 * 1024 * 1024, log_bytes: 16384, requests: 2048, response_bytes: 4 * 1024 * 1024, network_bytes: 64 * 1024 * 1024 };
+export const AUDIT_LIMITS = { engine_ms: PAGE_TIMEOUT_MS, raw_report_bytes: 32 * 1024 * 1024, raw_total_bytes: 64 * 1024 * 1024, log_bytes: 16384, requests: 2048, response_bytes: 4 * 1024 * 1024, network_bytes: 64 * 1024 * 1024 };
 const packages = { lighthouse: "lighthouse", seomator: "@seomator/seo-audit" };
 const cliFiles = { lighthouse: "cli/index.js", seomator: "dist/cli.js" };
 const object = value => value && typeof value === "object" && !Array.isArray(value);
@@ -57,14 +63,28 @@ export function runEngineProcess(executable, args, { directory, env, timeoutMs, 
     let settled = false, log = Buffer.alloc(0), timedOut = false;
     const capture = chunk => { log = Buffer.concat([log, chunk]); if (log.length > AUDIT_LIMITS.log_bytes) log = log.subarray(-AUDIT_LIMITS.log_bytes); };
     child.stdout.on("data", capture); child.stderr.on("data", capture);
-    const terminate = () => {
-      if (child.pid) { try { if (process.platform === "win32") child.kill("SIGKILL"); else process.kill(-child.pid, "SIGKILL"); } catch { /* Already exited. */ } }
+    const terminate = (kind = "SIGKILL") => {
+      if (!child.pid) return;
+      try {
+        if (process.platform === "win32") child.kill(kind);
+        else process.kill(-child.pid, kind);
+      } catch (error) {
+        if (error.code !== "ESRCH") console.error(`Cannot stop audit engine group: ${error.code}`);
+      }
     };
-    const abort = () => { timedOut = true; terminate(); };
+    let forceStop;
+    const abort = () => {
+      if (settled || timedOut) return;
+      timedOut = true;
+      // Chrome runs in its own process group. Let the launcher's signal
+      // handler close it before forcibly stopping a non-responsive engine.
+      terminate("SIGTERM");
+      forceStop = setTimeout(terminate, 2000);
+    };
     const timer = setTimeout(abort, timeoutMs);
     signal?.addEventListener("abort", abort, { once: true });
     const finish = (exitCode, spawnError) => {
-      if (settled) return; settled = true; clearTimeout(timer); signal?.removeEventListener("abort", abort); terminate();
+      if (settled) return; settled = true; clearTimeout(timer); clearTimeout(forceStop); signal?.removeEventListener("abort", abort); terminate();
       // Generated-source output remains local and bounded; never include it in the public report.
       writeFileSync(path.join(directory, "engine.log"), log);
       const dependencyMissing = /(?:Cannot find (?:module|package)|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|Could not locate the bindings file|NODE_MODULE_VERSION|compiled against a different Node)/.test(log.toString("utf8"));
@@ -79,6 +99,21 @@ function readEngineReport(filename) {
   return parseStrictJson(regularBytes(filename, AUDIT_LIMITS.raw_report_bytes), "audit engine report");
 }
 
+// A failed bootstrap can hide a client redirect and give the static shell a
+// misleading score. Only require modern Next scripts declared by this document.
+export function checkStartupScripts(document, engineUrl, data) {
+  const requests = data.audits["network-requests"]?.details?.items || [];
+  const loaded = new Set(requests.filter(r => r.statusCode >= 200 && r.statusCode < 300 &&
+    /(?:java|ecma)script/i.test(r.mimeType)).map(r => r.url));
+  for (const script of document.querySelectorAll("script[src]")) {
+    if (attr(script, "nomodule") !== null) continue;
+    const url = new URL(attr(script, "src"), engineUrl);
+    if (url.pathname.includes("/_next/static/") && !loaded.has(url.href)) {
+      throw Object.assign(new Error("A required Next.js startup script did not load"), { code: "AUDIT_STARTUP_UNCONFIRMED" });
+    }
+  }
+}
+
 function cleanEngineEnvironment({ directory, scratch, chrome, target, transport, logicalOrigin, spki, tool }) {
   const env = { PATH: process.env.PATH || "", HOME: path.join(directory, "home"), TMPDIR: scratch, TMP: scratch, TEMP: scratch,
     LANG: "C.UTF-8", CI: "1", NO_COLOR: "1", CHROME_PATH: chrome, PUPPETEER_EXECUTABLE_PATH: chrome, PUPPETEER_SKIP_DOWNLOAD: "true", PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1", PLAYWRIGHT_BROWSERS_PATH: "0", NODE_NO_WARNINGS: "1",
@@ -87,13 +122,17 @@ function cleanEngineEnvironment({ directory, scratch, chrome, target, transport,
   return env;
 }
 
-export async function runAudit({ root = process.cwd(), url, logicalOrigin = null, outputDir = "reports/seo/enter-seo", timeoutMs = AUDIT_LIMITS.engine_ms, onProgress, source = "local-dist", sourceCommit = process.env.ENTER_SEO_COMMIT || null, artifactSha256 = null, signal } = {}) {
+export async function runAudit({ root = process.cwd(), url, logicalOrigin = null, outputDir = "reports/seo/enter-seo", timeoutMs = AUDIT_LIMITS.engine_ms, onProgress, source = "local-dist", sourceCommit = process.env.ENTER_SEO_COMMIT || null, artifactSha256 = null, signal, verifyAccess = false, progress, live = null } = {}) {
   signal?.throwIfAborted();
   root = realpathSync(root); url = exactLoopbackUrl(url).href;
   if (logicalOrigin) logicalOrigin = canonicalLogicalOrigin(logicalOrigin);
+  if (live !== null && (!live || !logicalOrigin || live.origin !== logicalOrigin || !Array.isArray(live.mounts) ||
+      typeof live.commit !== "string" || !/^[a-f0-9]{40}$/.test(live.commit))) {
+    throw Object.assign(new Error("Invalid published measurement grant"), { code: "AUDIT_TARGET_INVALID" });
+  }
   const transportOrigin = new URL(url).origin;
   const engineUrl = logicalOrigin ? `${logicalOrigin}${new URL(url).pathname}` : url;
-  if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > AUDIT_LIMITS.engine_ms) throw new Error("Audit timeout must be 1000..180000 milliseconds");
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > AUDIT_LIMITS.engine_ms) throw new Error(`Audit timeout must be 1000..${PAGE_TIMEOUT_MS} milliseconds`);
   const relativeDirectory = path.relative(root, path.resolve(root, outputDir));
   const parent = containedPath(root, relativeDirectory, { missing: true }); mkdirSync(parent, { recursive: true });
   const directory = path.join(parent, `run-${randomUUID()}`); mkdirSync(directory);
@@ -107,19 +146,27 @@ export async function runAudit({ root = process.cwd(), url, logicalOrigin = null
     provenance: { source, transport: "exact-loopback", logical_origin: logicalOrigin, transport_origin: transportOrigin,
       network_mapping: logicalOrigin ? "verified-origin-to-owned-loopback-v1" : "exact-loopback-v1", logical_origin_source: logicalOrigin ? "host-site-origin" : "unassessed", public_tls: "unassessed", public_cdn: "unassessed",
       source_commit: sourceCommit, artifact_sha256: artifactSha256, raw_reports: [], limits: { ...AUDIT_LIMITS, engine_ms: timeoutMs } } };
-  const progressFile = process.env.ENTER_SEO_PROGRESS_FILE;
-  let progress;
-  if (progressFile) {
-    const filename = containedPath(root, progressFile, { missing: true });
-    const previous = existsSync(filename) ? JSON.parse(regularBytes(filename, 256 * 1024)) : null;
-    progress = createCheckProgress({ root, phase: previous?.stage || (source === "local-workerd" ? "runtime_checks" : "build_and_checks"), total: previous?.total_checks || 0, resume: Boolean(previous) });
+  if (live) {
+    Object.assign(audit.provenance, { source: "published", transport: "guarded-https",
+      network_mapping: "verified-public-https-v1", published_commit: live.commit });
+    audit.warnings = ["Anonymous published measurement via a restricted HTTPS proxy; public TLS and CDN behavior are unassessed"];
+    signal = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)].filter(Boolean));
   }
+  progress ??= createCheckProgress({ root, phase: source === "local-workerd" ? "runtime_checks" : "build_and_checks", total: 0, resume: true });
   const routePath = new URL(url).pathname;
   const phase = (name, status) => { progress?.enginePhase(name, status, routePath); onProgress?.({ phase: name, phase_status: status, route_path: routePath }); };
   const chrome = findChrome();
   let transport;
-  try { transport = await loopbackTransport(url, { logicalOrigin, tlsDirectory: path.join(scratch, "tls") }); }
-  catch (error) {
+  try {
+    const tlsDirectory = path.join(scratch, "tls");
+    transport = live
+      ? await liveTransport({ origin: logicalOrigin, mounts: live.mounts, supabaseRef: live.supabaseRef, path: routePath, tlsDirectory, signal })
+      : await loopbackTransport(url, { logicalOrigin, tlsDirectory });
+  } catch (error) {
+    if (live) {
+      rmSync(scratch, { recursive: true, force: true });
+      throw Object.assign(new Error("AUDIT_ACCESS_UNCONFIRMED"), { code: "AUDIT_ACCESS_UNCONFIRMED" });
+    }
     for (const engine of ["lighthouse", "seomator"]) {
       let version = null; try { version = resolveAuditTool(engine).version; } catch { /* Dependency absence is represented below. */ }
       audit.engines[engine] = failure("unavailable", error.code || "AUDIT_TRANSPORT_UNAVAILABLE", error.message, version);
@@ -139,66 +186,146 @@ export async function runAudit({ root = process.cwd(), url, logicalOrigin = null
   }
   function writeRaw(engine, filename, value) {
     const bytes = Buffer.from(JSON.stringify(value));
-    if (bytes.length > AUDIT_LIMITS.raw_report_bytes || rawTotal + bytes.length > AUDIT_LIMITS.raw_total_bytes) throw new Error("Audit raw report byte budget exceeded");
+    // These derived artifacts are conveniences for local inspection. Never
+    // evict an original, verified engine receipt to fit a second copy.
+    if (bytes.length > AUDIT_LIMITS.raw_report_bytes || rawTotal + bytes.length > AUDIT_LIMITS.raw_total_bytes) {
+      audit.warnings.push("Derived " + path.basename(filename) + " omitted to stay within the local artifact limit");
+      return;
+    }
     writeFileSync(filename, bytes); receipt(engine, filename);
   }
+  // Each engine must read the target itself. Share the route budget and
+  // deadline, but never attribute a failed subresource to both engines.
+  const documents = [];
   async function leg(engine) {
-    let tool;
+    let tool, connection = transport;
     const filename = path.join(directory, engine === "lighthouse" ? "lighthouse.json" : "seomator.json");
     phase(engine, "running");
     try {
       tool = resolveAuditTool(engine);
       if (!chrome) { audit.engines[engine] = failure("unavailable", "AUDIT_CHROME_MISSING", "Chrome/Chromium is required; set CHROME_PATH to an existing trusted installation", tool.version); phase(engine, "unavailable"); return null; }
       const legDirectory = path.join(directory, engine); mkdirSync(legDirectory);
-      const env = cleanEngineEnvironment({ directory: legDirectory, scratch, chrome, target: url, transport: transport.origin, logicalOrigin, spki: transport.spki, tool: tool.executable });
+      if (live) {
+        connection = await liveTransport({ origin: logicalOrigin, mounts: live.mounts, supabaseRef: live.supabaseRef,
+          path: routePath, tlsDirectory: path.join(scratch, "tls-" + engine), signal, stats: transport.stats,
+          expectedNoindex: transport.evidence.document.noindex });
+        documents.push(connection.evidence);
+      }
+      const env = cleanEngineEnvironment({ directory: legDirectory, scratch, chrome, target: url, transport: connection.origin, logicalOrigin, spki: connection.spki, tool: tool.executable });
       // Lighthouse splits --chrome-flags on spaces; quote the one flag that contains them.
-      const chromeFlags = ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", ...confinedChromeFlags(transport.origin, { spki: transport.spki })]
+      const chromeFlags = ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage", ...confinedChromeFlags(connection.origin, { spki: connection.spki })]
         .map(flag => flag.includes(" ") ? flag.replace("=", '="') + '"' : flag).join(" ");
-      const args = engine === "lighthouse" ? [engineUrl, "--quiet", "--no-enable-error-reporting", `--chrome-flags=${chromeFlags}`, "--only-categories=seo,performance,accessibility,best-practices", "--form-factor=desktop", "--screenEmulation.disabled=true", "--max-wait-for-load=45000", "--output=json", `--output-path=${filename}`] : ["audit", engineUrl, "-c", SEOMATOR_CATEGORIES, "--format", "json", "-o", filename, "--timeout", "30000"];
+      const args = engine === "lighthouse" ? [engineUrl, "--quiet", "--no-enable-error-reporting", `--chrome-flags=${chromeFlags}`, "--only-categories=seo,performance,accessibility,best-practices", "--preset=desktop", "--max-wait-for-load=45000", "--output=json", `--output-path=${filename}`] : ["audit", engineUrl, "-c", SEOMATOR_CATEGORIES, "--format", "json", "-o", filename, "--timeout", "30000"];
       const nodeArgs = engine === "seomator" ? ["--import", fileURLToPath(new URL("./audit-preload.mjs", import.meta.url))] : [];
       const result = await runEngineProcess(tool.executable, args, { directory: legDirectory, env, timeoutMs, signal, nodeArgs });
       if (result.timedOut) { audit.engines[engine] = failure("timeout", "AUDIT_ENGINE_TIMEOUT", "Audit engine exceeded its bounded execution time", tool.version); phase(engine, "failed"); return null; }
       if (result.dependencyMissing) throw Object.assign(new Error("Installed audit dependencies or native SQLite bindings are missing; run pnpm install --frozen-lockfile with native build support, or repair the trusted image's pinned tool installation"), { code: "AUDIT_DEPENDENCY_MISSING" });
       if (result.spawnError || (engine === "lighthouse" ? result.exitCode !== 0 : ![0, 1].includes(result.exitCode))) throw Object.assign(new Error("Installed audit engine failed; inspect its bounded local engine.log and rebuild installed dependencies if needed"), { code: "AUDIT_ENGINE_FAILED" });
+      if (live && (!connection.evidence.reads || connection.evidence.unavailable || connection.evidence.startupError)) {
+        throw Object.assign(new Error("Engine could not verify its document or required startup assets"), { code: "AUDIT_ENGINE_FAILED" });
+      }
       const data = readEngineReport(filename);
       if (engine === "lighthouse") {
-        if (data.requestedUrl === engineUrl && [data.finalUrl, data.finalDisplayedUrl].some(value => value && value !== engineUrl)) {
+        const displayedMatches = data.finalDisplayedUrl === engineUrl ||
+          (data.mainDocumentUrl === engineUrl && sameDisplayURL(engineUrl, data.finalDisplayedUrl));
+        if (data.requestedUrl === engineUrl && ((data.finalUrl && data.finalUrl !== engineUrl) ||
+            (data.mainDocumentUrl && data.mainDocumentUrl !== engineUrl) || (data.finalDisplayedUrl && !displayedMatches))) {
           throw Object.assign(new Error("Lighthouse observed a different final URL after navigation; the requested route has no independent desktop score"), { code: "AUDIT_ROUTE_REDIRECTED" });
         }
-        if (data.runtimeError || !object(data.categories) || !object(data.audits) || data.configSettings?.formFactor !== "desktop" || data.lighthouseVersion !== tool.version || [data.requestedUrl, data.finalUrl, data.finalDisplayedUrl].some(value => value !== engineUrl)) throw Object.assign(new Error("Lighthouse did not produce a successful desktop report for the exact mapped URL"), { code: "AUDIT_REPORT_INVALID" });
-      } else if (data.error === true || !Array.isArray(data.categoryResults) || data.url !== engineUrl || data.crawledPages !== 1) throw Object.assign(new Error("SEOmator did not produce a single-URL audit report for the exact mapped target"), { code: "AUDIT_REPORT_INVALID" });
+        if (data.runtimeError || !object(data.categories) || !object(data.audits) || data.configSettings?.formFactor !== "desktop" || data.lighthouseVersion !== tool.version || data.requestedUrl !== engineUrl || data.finalUrl !== engineUrl || !displayedMatches) throw Object.assign(new Error("Lighthouse did not produce a successful desktop report for the exact mapped URL"), { code: "AUDIT_REPORT_INVALID" });
+        if (!live && source === "local-dist") {
+          const dist = path.join(root, "dist");
+          const file = resolveDistFile(dist, routePath);
+          if (!file) throw Object.assign(new Error("Missing static document"), { code: "AUDIT_REPORT_INVALID" });
+          checkStartupScripts(parsePage(dist, path.relative(dist, file)).document, engineUrl, data);
+        }
+      } else if (data.error === true || !Array.isArray(data.categoryResults) || data.url !== engineUrl || data.crawledPages !== 1 ||
+          data.categoryResults.some(category => !object(category) || !Array.isArray(category.results))) {
+        throw Object.assign(new Error("SEOmator did not produce a single-URL audit report for the exact mapped target"), { code: "AUDIT_REPORT_INVALID" });
+      }
+      const measured = engine === "seomator" ? aggregateSeomator(data, { sourceReport: "seomator.json", exitCode: result.exitCode }) : data;
       receipt(engine, filename);
       audit.engines[engine] = { version: tool.version, status: "completed", exit_code: result.exitCode };
-      phase(engine, "completed"); return data;
+      phase(engine, "completed"); return measured;
     } catch (error) {
       if (existsSync(filename) && lstatSync(filename).size > AUDIT_LIMITS.raw_report_bytes) rmSync(filename);
       const unavailable = /^AUDIT_DEPENDENCY_/.test(error.code || "");
       audit.engines[engine] = failure(unavailable ? "unavailable" : "failed", error.code || "AUDIT_REPORT_INVALID", /^AUDIT_/.test(error.code || "") ? error.message : "Engine output could not be read as a bounded, valid report; inspect the local engine log", tool?.version || error.version || null);
       phase(engine, unavailable ? "unavailable" : "failed"); return null;
+    } finally {
+      if (connection !== transport) await connection.close();
     }
   }
+  let firstScreen;
+  const onPaint = value => { firstScreen = value; };
+  if (live) {
+    try {
+      const observation = await observeLivePage({ chrome, transport, signal, mounts: live.mounts, onPaint });
+      if (live.expectNoindex ? !directNoindex(observation) : observation.status !== "ok") {
+        const code = observation.status === "challenge" ? "AUDIT_CLOUDFLARE_CHALLENGE" : "AUDIT_ACCESS_UNCONFIRMED";
+        throw Object.assign(new Error(code), { code, http_status: observation.http_status, observation });
+      }
+      audit.access_confirmed = true;
+    } catch (error) {
+      try { await transport.close(); } finally { rmSync(scratch, { recursive: true, force: true }); }
+      throw error;
+    }
+  } else if (verifyAccess) {
+    let reason;
+    try {
+      let checkScripts;
+      if (source === "local-dist") {
+        const dist = path.join(root, "dist");
+        const file = resolveDistFile(dist, routePath);
+        const { document } = parsePage(dist, path.relative(dist, file));
+        checkScripts = items => checkStartupScripts(document, engineUrl, { audits: { "network-requests": { details: { items } } } });
+      }
+      reason = chrome ? await probePage({ chrome, transport, url: engineUrl, signal, checkScripts, onPaint }) : "AUDIT_ACCESS_UNCONFIRMED";
+    } catch (error) {
+      reason = error.code === "AUDIT_STARTUP_UNCONFIRMED" ? error.code : "AUDIT_ACCESS_UNCONFIRMED";
+    }
+    if (reason) {
+      try { await transport.close(); } finally { rmSync(scratch, { recursive: true, force: true }); }
+      throw Object.assign(new Error(reason), { code: reason });
+    }
+    audit.access_confirmed = true;
+  }
   try {
-    const [lighthouse, seomator] = await Promise.all([leg("lighthouse"), leg("seomator")]);
+    const [lighthouse, final] = await Promise.all([leg("lighthouse"), leg("seomator")]);
+    // A changed main document is a route-level failure. Check every request
+    // even if the corresponding engine exited without producing a report.
+    const challenge = documents.find(state => state.challenge);
+    if (challenge) throw Object.assign(new Error("AUDIT_CLOUDFLARE_CHALLENGE"), {
+      code: "AUDIT_CLOUDFLARE_CHALLENGE", http_status: challenge.challenge,
+    });
+    for (const state of documents) {
+      const status = state.document?.status;
+      if (state.redirect || status === 401 || status === 403) {
+        const observation = state.redirect ? { status: "redirect", issues: ["redirect"], http_status: status } :
+          { status: "restricted", issues: [], http_status: status };
+        throw Object.assign(new Error("AUDIT_ACCESS_UNCONFIRMED"), { code: "AUDIT_ACCESS_UNCONFIRMED", observation });
+      }
+      if (state.invalid) throw Object.assign(new Error("AUDIT_ACCESS_UNCONFIRMED"), {
+        code: "AUDIT_ACCESS_UNCONFIRMED", http_status: status,
+      });
+    }
     phase("enter_seo_merge", "running");
-    if (lighthouse) {
-      const pc = structuredClone(lighthouse);
-      // Unknown category scores have no measured dimension. The pure filter retains exact Concat semantics.
-      for (const [id, category] of Object.entries(pc.categories)) if (typeof category?.score !== "number" || !Number.isFinite(category.score)) delete pc.categories[id];
-      if (seomator) {
-        const final = aggregateSeomator(seomator, { sourceReport: "seomator.json", exitCode: audit.engines.seomator.exit_code });
-        const finalFile = path.join(directory, "final_report.json"); writeRaw("seomator", finalFile, final);
+    // Redirects and failed startup checks invalidate the document binding.
+    const invalidPage = ["AUDIT_ROUTE_REDIRECTED", "AUDIT_STARTUP_UNCONFIRMED"].includes(audit.engines.lighthouse.code);
+    if (!invalidPage && firstScreen && audit.access_confirmed) audit.first_screen = firstScreen;
+    if (!invalidPage && (lighthouse || final)) {
+      if (final) {
+        writeRaw("seomator", path.join(directory, "final_report.json"), final);
         audit.scoring = { formula: CONCAT_FORMULA, ...final.scores_detail.seo, counts_by_group: final.counts_by_group, scores_detail: final.scores_detail };
-        if (final.scores.seo !== null && Object.keys(pc.categories).includes("seo")) {
-          const merged = mergeSeomatorIntoPc(pc, final);
-          const mergedFile = path.join(directory, "pc.json"); writeRaw(AUDIT_ENGINE, mergedFile, merged);
-          const clear = buildClearAggregation(merged); audit.dimensions = clear.dimensions;
-          // Screenshots stay in the bounded local clear artifact, never in the public report.
-          const clearFile = path.join(directory, "clear.json"); writeRaw(AUDIT_ENGINE, clearFile, clear);
-        } else {
-          delete pc.categories.seo; audit.dimensions = buildClearAggregation(pc).dimensions;
-          audit.warnings.push("SEOmator returned no applicable SEO rules; the SEO dimension is unassessed");
-        }
-      } else { delete pc.categories.seo; audit.dimensions = buildClearAggregation(pc).dimensions; }
+        if (final.scores.seo === null) audit.warnings.push("SEOmator returned no applicable SEO rules; the SEO dimension is unassessed");
+      }
+      const { clear, merged } = combineAuditResults(lighthouse, final);
+      // Keep the browser's display state in the local raw artifact only.
+      clear.url = engineUrl;
+      audit.dimensions = clear.dimensions;
+      // Keep screenshots in the bounded local artifact, never in the public report.
+      if (final?.scores.seo != null) writeRaw(AUDIT_ENGINE, path.join(directory, "clear.json"), clear);
+      if (merged) writeRaw(AUDIT_ENGINE, path.join(directory, "pc.json"), merged);
     }
     if (!logicalOrigin) {
       audit.dimensions = audit.dimensions.filter(dimension => dimension.id !== "seo");
@@ -211,6 +338,10 @@ export async function runAudit({ root = process.cwd(), url, logicalOrigin = null
     phase("enter_seo_merge", audit.status === "failed" ? "failed" : "completed");
     return audit;
   } catch (error) {
+    if (live && ["AUDIT_CLOUDFLARE_CHALLENGE", "AUDIT_ACCESS_UNCONFIRMED"].includes(error.code)) {
+      delete audit.access_confirmed;
+      throw error;
+    }
     audit.status = "failed"; audit.dimensions = []; audit.warnings = ["Audit merge failed; no prior clear artifact or score was reused"];
     audit.error = { code: "AUDIT_MERGE_FAILED", message: error.message };
     phase("enter_seo_merge", "failed"); return audit;
@@ -218,6 +349,6 @@ export async function runAudit({ root = process.cwd(), url, logicalOrigin = null
     await transport.close();
     rmSync(scratch, { recursive: true, force: true });
     for (const engine of ["lighthouse", "seomator"]) rmSync(path.join(directory, engine, "home"), { recursive: true, force: true });
-    writeContainedFile(root, path.relative(root, path.join(directory, "audit.json")), `${JSON.stringify(audit, null, 2)}\n`);
+    if (!live || audit.access_confirmed) writeContainedFile(root, path.relative(root, path.join(directory, "audit.json")), `${JSON.stringify(audit, null, 2)}\n`);
   }
 }

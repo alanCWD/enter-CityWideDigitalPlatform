@@ -58,7 +58,7 @@ const COMPRESSIBLE = /^(text\/|application\/(json|xml)|image\/svg)/;
  * indexes, the top-level 404.html, and gzip for text assets (Pages compresses
  * them, so throttled lab runs must not download raw bytes).
  */
-export function serveDist(distDir) {
+export function serveDist(distDir, port = 0) {
   const gzipped = new Map();
   const server = http.createServer((req, res) => {
     const file = resolveDistFile(distDir, req.url || "/");
@@ -79,8 +79,9 @@ export function serveDist(distDir) {
     res.writeHead(file ? 200 : 404, headers);
     res.end(body);
   });
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => resolve({ origin: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((done) => server.close(done)) }));
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", () => resolve({ origin: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((done) => server.close(done)) }));
   });
 }
 
@@ -110,7 +111,7 @@ async function launchOnce(executable, flags) {
   const profile = mkdtempSync(path.join(os.tmpdir(), "enter-chrome-"));
   const child = spawn(
     executable,
-    ["--headless=new", ...flags, "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", "--hide-scrollbars", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"],
+    ["--headless=new", ...flags, "--disable-dev-shm-usage", "--no-first-run", "--hide-scrollbars", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "about:blank"],
     { stdio: ["ignore", "ignore", "pipe"] },
   );
   // Unlike `exit`, `close` also waits for inherited stdio to stop writing.
@@ -173,9 +174,10 @@ const SANDBOX_UNAVAILABLE = /sandbox/i;
  * Enter sandbox) is it relaunched with --no-sandbox; the network confinement
  * applies either way.
  */
-export async function launchChrome(executable, { proxyOrigin } = {}) {
+export async function launchChrome(executable, { proxyOrigin, spki, defaultGraphics = false } = {}) {
   if (!proxyOrigin) throw new Error("Chrome must be launched with the owned loopback proxy (proxyOrigin)");
-  const confinement = confinedChromeFlags(proxyOrigin);
+  const confinement = confinedChromeFlags(proxyOrigin, { spki });
+  if (!defaultGraphics) confinement.push("--disable-gpu");
   try { return await launchOnce(executable, confinement); }
   catch (error) {
     if (!SANDBOX_UNAVAILABLE.test(error.message)) throw error;

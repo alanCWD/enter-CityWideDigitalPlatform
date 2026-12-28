@@ -23,8 +23,11 @@ export function memberName(name, allowUnicodeNames = false) {
   return parts.map(decodeURIComponent).join("/");
 }
 
-export function containedPath(root, relative, { missing = false } = {}) {
-  memberName(relative);
+export function containedPath(root, relative, { missing = false, source = false } = {}) {
+  // Next.js source paths may contain literal brackets. Relax only the
+  // character check for source reads, never the actual filesystem lookup
+  // or the allowlist for URL and archive members.
+  memberName(source ? relative.replace(/[\[\]]/g, "_") : relative);
   const base = realpathSync(root);
   let current = base;
   const parts = relative.split("/");

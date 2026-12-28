@@ -8,17 +8,20 @@ import { checkRuntime, RUNTIME_SCAN_LIMITS, validateRuntimePaths } from "./lib/r
 import { DOMParser } from "linkedom";
 import { isInternalNextRoute } from "./lib/artifact.mjs";
 import { loadSiteContext } from "./lib/site-context.mjs";
-import { renderPolicyAllowsSeo } from "./lib/render-policy-values.mjs";
+import { renderPolicyAllowsSeo, routeKey } from "./lib/render-policy-values.mjs";
 import { containedPath, regularBytes, regularTree, runtimeDiagnostic, sha256, writeContainedFile } from "./lib/runtime-files.mjs";
 import { prepareRuntimePackage, serverBuild } from "./lib/runtime-package.mjs";
 import { cliCancellation, createRuntimeJob, minimalRuntimeConfig, RUNTIME_COMPATIBILITY_DATE, RUNTIME_COMPATIBILITY_FLAGS, startWrangler, writeRuntimeConfig } from "./lib/runtime-process.mjs";
 import { parseStrictJson } from "./lib/strict-json.mjs";
 import { printReport, remainingRules } from "./seo-check.mjs";
 import { RULES } from "./lib/seo/catalogue.mjs";
+import { publication, preparePublishedRoutes } from "./lib/seo/published-routes.mjs";
 import { runRouteAudits, runtimeAuditRoutes } from "./lib/seo/route-audits.mjs";
 import { verifiedLogicalOrigin } from "./lib/seo/audit-network.mjs";
+import { discoverRoutes, notSampled, routeRepresentatives } from "./lib/seo/route-inventory.mjs";
+import { PAGE_TIMEOUT_MS } from "./lib/seo/page-budget.mjs";
 
-export async function freeLoopbackPort() {
+async function freeLoopbackPort() {
   const server = createServer();
   try {
     await new Promise((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
@@ -49,17 +52,31 @@ export function builtPublicPaths(build) {
   return candidates.filter((pathname) => renderPolicyAllowsSeo(build.policy, pathname));
 }
 
-export function runtimeSamplePaths(policy, explicit, builtPaths = []) {
+export function runtimeSamplePaths(policy, explicit, builtPaths = [], { audit = false } = {}) {
   if (explicit) return validateRuntimePaths(explicit, RUNTIME_SCAN_LIMITS.paths);
   const candidates = [...policy.routes.filter((route) => !route.path.includes("[")).map((route) => route.path), ...builtPaths];
   const seen = new Set();
   const paths = candidates.filter((pathname) => {
-    const key = pathname.replace(/\/+$/, "") || "/";
+    const key = routeKey(pathname);
     if (!renderPolicyAllowsSeo(policy, pathname) || seen.has(key)) return false;
     seen.add(key); return true;
   });
+  // A template-only project still has an inventory. An audit may report it
+  // without requesting a fabricated URL or turning it into a page score.
+  if (audit && !paths.length && policy.routes.some(route => route.path.includes("[") && renderPolicyAllowsSeo(policy, route.path))) return [];
   if (!paths.length) throw Object.assign(new Error("UNSUPPORTED_PUBLIC_RUNTIME_SAMPLES: no concrete public SEO policy routes; supply explicit public dynamic samples"), { code: "RUNTIME_UNAVAILABLE" });
   return validateRuntimePaths(paths, Infinity);
+}
+
+// Give each route a chance to supply a document before repeated locales or
+// slugs consume the request limit. Only public paths from the build are inputs.
+export function prioritizeRuntimePaths({ root, policy, artifact }, paths) {
+  if (paths.length <= RUNTIME_SCAN_LIMITS.paths) return paths;
+  const { languages, fallbackLanguage } = loadSiteContext({ root });
+  const report = { site: { languages, fallback_language: fallbackLanguage }, pages: paths.map(path => ({ path })), coverage: {} };
+  report.route_inventory = discoverRoutes({ root, report, policy, artifact });
+  const preferred = routeRepresentatives(paths, report);
+  return [...preferred, ...paths.filter(path => !preferred.has(path))];
 }
 
 export function runtimeWrapper(main, prefix, publicAssets, readyPath, nonce, assets = [], logicalOrigin = null) {
@@ -109,12 +126,29 @@ async function waitForWorker(owned, target, readyPath, nonce, signal) {
   throw new Error(exited ? "Local workerd exited before readiness; generated-source diagnostics suppressed" : "Local workerd did not pass its owned readiness challenge within 30 seconds");
 }
 
-export async function runRuntimeSeo({ root = process.cwd(), paths, out = "reports/seo/report.json", signal, onReady, audit = false, auditTimeoutMs = 180000, onAuditProgress } = {}) {
+export async function runRuntimeSeo({ root = process.cwd(), paths, out = "reports/seo/report.json", signal, onReady, audit = false, auditTimeoutMs = PAGE_TIMEOUT_MS, onAuditProgress } = {}) {
   root = path.resolve(root);
   const build = serverBuild(root);
   const explicit = Boolean(paths);
-  paths = runtimeSamplePaths(build.policy, paths, explicit ? [] : builtPublicPaths(build));
-  if (!paths.some((pathname) => renderPolicyAllowsSeo(build.policy, pathname))) throw new Error("No requested paths are public SEO routes; no Worker was started");
+  const siteContext = loadSiteContext({ root });
+  const site = { origin: siteContext.origin, origin_source: siteContext.originSource };
+  const live = audit && siteContext.siteIndexing !== "noindex" ? publication(site) : null;
+  const candidates = explicit ? [] : builtPublicPaths(build);
+  if (live && !explicit && build.policy.routes.some(route => route.path.includes("[") && route.seo && route.access === "public")) {
+    // A live hint must pass the same policy, path grammar and request budget
+    // as the build registry. Invalid links never discard the known inventory.
+    const { fetchLiveSitemap } = await import("./lib/seo/live-probe.mjs");
+    for (const hint of await fetchLiveSitemap({ ...live, signal })) {
+      try {
+        validateRuntimePaths([hint]);
+        if (!isInternalNextRoute(hint) && renderPolicyAllowsSeo(build.policy, hint)) candidates.push(hint);
+      } catch { /* A sitemap can also include assets and unsupported paths. */ }
+    }
+    signal?.throwIfAborted();
+  }
+  paths = runtimeSamplePaths(build.policy, paths, candidates, { audit });
+  if (audit && !explicit) paths = prioritizeRuntimePaths(build, paths);
+  if (paths.length && !paths.some((pathname) => renderPolicyAllowsSeo(build.policy, pathname))) throw new Error("No requested paths are public SEO routes; no Worker was started");
   containedPath(root, out, { missing: true });
   const job = createRuntimeJob(root);
   let owned;
@@ -130,8 +164,7 @@ export async function runRuntimeSeo({ root = process.cwd(), paths, out = "report
     const readyPath = `/__enter_runtime_ready_${randomUUID().replaceAll("-", "")}`;
     const nonce = randomUUID();
     const wrapper = path.join(job.directory, "scan-worker.mjs");
-    const siteContext = loadSiteContext({ root });
-    const logicalOrigin = audit ? verifiedLogicalOrigin({ origin: siteContext.origin, origin_source: siteContext.originSource }) : null;
+    const logicalOrigin = audit ? verifiedLogicalOrigin(site) : null;
     writeFileSync(wrapper, runtimeWrapper(path.join(packaged.bundle, packaged.value.main_module), packaged.value.asset_prefix, packaged.value.public_asset_paths, readyPath, nonce, packaged.value.assets.map(asset => asset.path), logicalOrigin));
     // A separate config directory prevents Wrangler from reusing build config or dotenv files.
     const local = path.join(job.directory, "local"); mkdirSync(local);
@@ -144,13 +177,20 @@ export async function runRuntimeSeo({ root = process.cwd(), paths, out = "report
     const requested = paths.slice(0, RUNTIME_SCAN_LIMITS.paths);
     const skipped = paths.slice(RUNTIME_SCAN_LIMITS.paths).filter(pathname => renderPolicyAllowsSeo(build.policy, pathname))
       .map(path => ({ path, reason: "Runtime document exceeds the 256-path scan limit" }));
-    let report = await checkRuntime({ root, url: target, source: "local-workerd", paths: requested, scanInventory: true, signal });
-    const routes = runtimeAuditRoutes(report.samples);
-    routes.failures.push(...skipped);
+    let report = await checkRuntime({ root, url: target, source: "local-workerd", paths: requested, scanInventory: true, signal, audit });
     const unassessed = new Set(report.coverage.unassessed_routes.map(route => route.path));
-    for (const failure of routes.failures) {
+    for (const failure of skipped) {
       if (!unassessed.has(failure.path)) report.coverage.unassessed_routes.push({ ...failure, rendering: "unknown" });
     }
+    if (audit) report.route_inventory = discoverRoutes({ root, report, policy: build.policy, artifact: build.artifact });
+    const routes = runtimeAuditRoutes(report.samples, audit ? report : null);
+    for (const failure of routes.failures) {
+      if (failure.reason !== notSampled && !unassessed.has(failure.path)) report.coverage.unassessed_routes.push({ ...failure, rendering: "unknown" });
+    }
+    for (const { path, reason } of report.coverage.unassessed_routes) {
+      if (reason === notSampled) routes.failures.push({ path, reason });
+    }
+    routes.failures.push(...skipped);
     report.generator.name = "enter-runtime-seo-run";
     const commit = String(process.env.ENTER_SEO_COMMIT || "").trim();
     if (/^[0-9a-f]{7,64}$/i.test(commit)) report.source.commit = commit.toLowerCase();
@@ -168,7 +208,9 @@ export async function runRuntimeSeo({ root = process.cwd(), paths, out = "report
       report.coverage.limitations = report.coverage.unassessed_checks;
     }
     if (audit) {
-      report = await runRouteAudits({ report, target, ...routes, root, logicalOrigin: verifiedLogicalOrigin(report.site), source: "local-workerd",
+      const logicalOrigin = verifiedLogicalOrigin(report.site);
+      await preparePublishedRoutes({ root, report, policy: build.policy, artifact: build.artifact, live, routes, signal });
+      report = await runRouteAudits({ report, target, live, ...routes, root, logicalOrigin, verifyAccess: Boolean(logicalOrigin), source: "local-workerd",
         sourceCommit: report.source?.commit || null, artifactSha256: report.provenance.artifact_sha256, outputDir: path.join(path.dirname(out), "enter-seo"),
         timeoutMs: auditTimeoutMs, signal, onProgress: onAuditProgress });
     }
@@ -183,10 +225,10 @@ export function runtimeRunOptions(argv, root = process.cwd()) {
   const flags = ["json", "strict", "require-complete", "audit", "progress"];
   for (const arg of argv) {
     const match = /^--([a-z-]+)(?:=(.*))?$/.exec(arg);
-    if (!match || Object.hasOwn(options, match[1]) || (!values.includes(match[1]) && !flags.includes(match[1])) || (values.includes(match[1]) ? !match[2] : match[2] !== undefined)) throw new Error("Usage: node enter/runtime-seo-run.mjs [--paths=/a/,/b/ | --paths-file=public-samples.json] [--out=reports/seo/report.json] [--audit] [--browser-timeout-ms=180000] [--progress] [--json] [--strict] [--rules=ids] [--require-complete]");
+    if (!match || Object.hasOwn(options, match[1]) || (!values.includes(match[1]) && !flags.includes(match[1])) || (values.includes(match[1]) ? !match[2] : match[2] !== undefined)) throw new Error(`Usage: node enter/runtime-seo-run.mjs [--paths=/a/,/b/ | --paths-file=public-samples.json] [--out=reports/seo/report.json] [--audit] [--browser-timeout-ms=${PAGE_TIMEOUT_MS}] [--progress] [--json] [--strict] [--rules=ids] [--require-complete]`);
     options[match[1]] = match[2] ?? true;
   }
-  if (options["browser-timeout-ms"] !== undefined && (!Number.isInteger(Number(options["browser-timeout-ms"])) || Number(options["browser-timeout-ms"]) < 1000 || Number(options["browser-timeout-ms"]) > 180000)) throw new Error("--browser-timeout-ms must be 1000..180000");
+  if (options["browser-timeout-ms"] !== undefined && (!Number.isInteger(Number(options["browser-timeout-ms"])) || Number(options["browser-timeout-ms"]) < 1000 || Number(options["browser-timeout-ms"]) > PAGE_TIMEOUT_MS)) throw new Error(`--browser-timeout-ms must be 1000..${PAGE_TIMEOUT_MS}`);
   if (options.paths && options["paths-file"]) throw new Error("Supply only one of --paths and --paths-file");
   if (options.paths) options.paths = options.paths.split(",");
   if (options["paths-file"]) {

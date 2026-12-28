@@ -1,18 +1,20 @@
 // Browser checks over the exported site in dist/ (run a build first):
-// accessibility (axe-core), hydration and runtime errors on every page, and
+// accessibility (axe-core), hydration and runtime errors on one page per route, and
 // lab measurements (LCP, CLS, blocking time) on up to LAB_PAGE_LIMIT
 // representative pages under Lighthouse's mobile throttling, in headless Chrome.
 //   pnpm check:browser                   summary, merged into reports/seo/report.json
 //   pnpm check:browser --report=<file>   merge into <file> instead
 //   pnpm check:browser --json            full report on stdout
 //   pnpm check:browser --strict          exit 1 when blockers or errors exist
-//   pnpm check:browser --pages=/en/,/en/about/   pages to check (all are measured)
+//   pnpm check:browser --pages=/en/,/en/about/   candidate pages (one per eligible route)
 // Needs Node 22+ and a Chrome/Chromium (CHROME_PATH, PATH or Playwright's cache).
 // Page code can reach only the served dist/ (GET/HEAD through an owned loopback proxy).
 // Lab values come from one throttled run; CrUX field data is the real signal.
 
 import { artifactDigest } from "./lib/seo/audit-network.mjs";
 import { requireCurrentReport } from "./lib/seo/audit.mjs";
+import { staticAuditPlan } from "./lib/seo/static-batches.mjs";
+import { discoverRoutes } from "./lib/seo/route-inventory.mjs";
 import { isMain } from "./lib/cli.mjs";
 import { readArtifact } from "./lib/artifact.mjs";
 import { loadRenderPolicy } from "./lib/render-policy.mjs";
@@ -50,6 +52,29 @@ async function throttle(cdp, sessionId, enabled) {
   );
 }
 
+// Listen before navigation so a fast load cannot race the command response.
+export async function navigatePage(cdp, sessionId, url) {
+  let off, timer;
+  try {
+    const loaded = new Promise((resolve) => {
+      off = cdp.on((message) => {
+        if (message.sessionId === sessionId && message.method === "Page.loadEventFired") resolve();
+      });
+    });
+    const navigation = cdp.send("Page.navigate", { url }, sessionId).then(({ errorText }) => {
+      if (errorText) throw new Error(`Browser navigation failed: ${errorText}`);
+      return loaded;
+    });
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Browser page load timed out")), LOAD_TIMEOUT_MS);
+    });
+    await Promise.race([navigation, deadline]);
+  } finally {
+    clearTimeout(timer);
+    off?.();
+  }
+}
+
 /** Loads one page; `measure` applies lab throttling for the load and returns its vitals. */
 async function checkPage(cdp, url, origin, axeSource, { measure }) {
   const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
@@ -71,16 +96,7 @@ async function checkPage(cdp, url, origin, axeSource, { measure }) {
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: LAB_DEVICE.width, height: LAB_DEVICE.height, deviceScaleFactor: LAB_DEVICE.scale, mobile: true }, sessionId);
     await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: OBSERVER_SCRIPT }, sessionId);
     if (measure) await throttle(cdp, sessionId, true);
-    const loaded = new Promise((resolve) => {
-      const off = cdp.on((message) => {
-        if (message.sessionId === sessionId && message.method === "Page.loadEventFired") {
-          off();
-          resolve();
-        }
-      });
-    });
-    await cdp.send("Page.navigate", { url }, sessionId);
-    await Promise.race([loaded, sleep(LOAD_TIMEOUT_MS).then(() => { throw new Error("Browser page load timed out"); })]);
+    await navigatePage(cdp, sessionId, url);
     await sleep(SETTLE_MS);
 
     const vitals = measure ? summarizeVitals(JSON.parse(await evaluate(cdp, sessionId, "JSON.stringify(window.__enterLab || {})"))) : null;
@@ -95,11 +111,16 @@ async function checkPage(cdp, url, origin, axeSource, { measure }) {
   }
 }
 
-export function selectBrowserPaths(distDir, only, ctx) {
-  const paths = only?.length ? only : listPages(distDir).map(page => page.path);
-  if (!paths.includes("/")) return paths;
-  const head = readHead(parsePage(distDir, "index.html").document);
-  return isLanguageEntryPage("/", head, ctx) ? paths.filter(pathname => pathname !== "/") : paths;
+export function selectBrowserPaths(distDir, only, ctx, report, mounts = []) {
+  let paths = only?.length ? only : listPages(distDir).map(page => page.path);
+  if (paths.includes("/")) {
+    const head = readHead(parsePage(distDir, "index.html").document);
+    if (isLanguageEntryPage("/", head, ctx)) paths = paths.filter(pathname => pathname !== "/");
+  }
+  if (!report) return paths;
+  const documents = new Map(report.pages.map(page => [page.path, page]));
+  const pages = paths.map(path => documents.get(path) ?? { path });
+  return staticAuditPlan({ ...report, pages }, ctx.renderPolicy, mounts).paths;
 }
 
 export async function runBrowserChecks({ root = process.cwd(), pages: only, reportFile = path.join(root, "reports", "seo", "report.json") } = {}) {
@@ -108,16 +129,18 @@ export async function runBrowserChecks({ root = process.cwd(), pages: only, repo
   if (!existsSync(path.join(distDir, "index.html"))) throw Object.assign(new Error("dist/ not found — run `pnpm build` first"), { exitCode: 2 });
   if (!existsSync(reportFile)) throw Object.assign(new Error(`${path.relative(root, reportFile)} not found — a build or \`pnpm seo:check --out\` writes it`), { exitCode: 2 });
   if (typeof WebSocket === "undefined") throw Object.assign(new Error("Node 22+ is required (global WebSocket)"), { exitCode: 3 });
-  const chrome = findChrome();
-  if (!chrome) throw Object.assign(new Error("Chrome/Chromium not found — set CHROME_PATH"), { exitCode: 3 });
-
-  const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
   const ctx = loadSiteContext({ root });
-  const targets = selectBrowserPaths(distDir, only, ctx);
-  const measured = new Set(only?.length ? targets : selectLabPages(targets, ctx.languages, ctx.fallbackLanguage));
   const base = JSON.parse(readFileSync(reportFile, "utf8"));
   requireCurrentReport(base);
   if (base.audit && base.audit.provenance.artifact_sha256 !== artifactDigest(distDir)) throw new Error("The input report belongs to a different build. Generate fresh engineering checks.");
+  const mounts = process.env.ENTER_SEO_MOUNTS?.split(",").filter(Boolean) ?? [];
+  base.route_inventory ??= discoverRoutes({ root, report: base, policy: ctx.renderPolicy, artifact: readArtifact(root), mounts });
+  const targets = selectBrowserPaths(distDir, only, ctx, base, mounts);
+  if (!targets.length) return { report: base, reportFile };
+  const measured = new Set(only?.length ? targets : selectLabPages(targets, ctx.languages, ctx.fallbackLanguage));
+  const chrome = findChrome();
+  if (!chrome) throw Object.assign(new Error("Chrome/Chromium not found — set CHROME_PATH"), { exitCode: 3 });
+  const axeSource = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
   const progress = createCheckProgress({ root, phase: "build_and_checks", total: (base.checks || []).filter(check => check.source !== "browser").length + BROWSER_CHECKS.length * targets.length, resume: true });
   const server = await serveDist(distDir);
   let browser;
@@ -167,10 +190,10 @@ if (isMain(import.meta.url)) {
     if (options.json) console.log(JSON.stringify(report, null, 2));
     else {
       printReport(report, { reportFile });
-      for (const page of report.lab.pages) {
+      for (const page of report.lab?.pages ?? []) {
         console.log(`  lab ${page.path}: LCP ${page.lcp_ms ?? "n/a"} ms · CLS ${page.cls} · blocking ${page.tbt_ms} ms · a11y ${page.a11y_violations}`);
       }
-      console.log(`  (${report.lab.device})`);
+      if (report.lab) console.log(`  (${report.lab.device})`);
     }
     if (options.strict && (report.summary.blocker > 0 || report.summary.error > 0)) process.exit(1);
   } catch (error) {
