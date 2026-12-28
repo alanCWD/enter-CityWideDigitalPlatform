@@ -207,7 +207,7 @@ export function extractBearerToken(header: string | null): string | null {
 // ── Runtime helpers ──────────────────────────────────────────────────────────
 
 const SERVICE = "cwd-press-auth";
-const VERSION = "1.2";
+const VERSION = "1.3";
 const RATE_LIMIT = 60;
 const WINDOW_MS = 60_000;
 const ISSUE_LIMIT = 12;
@@ -496,27 +496,53 @@ function routeOf(pathname: string): string {
   return parts.slice(index + 1).join("/");
 }
 
-function extractApiKey(req: Request): { key: string | null; present: boolean } {
-  // The Press backend may send its own Supabase Authorization header alongside
-  // the dashboard key. Look through every header value for the workspace key
-  // prefix, then validate its hash and scope below. No header is trusted on its
-  // own: an unknown or malformed value is still rejected.
-  const values = [...req.headers.values()].map((value) => value.trim()).filter(Boolean);
+type BadKeyHint = "jwt" | "key_id" | "other";
+
+function extractApiKey(req: Request, body?: Record<string, unknown>): {
+  key: string | null;
+  present: boolean;
+  hint: BadKeyHint | null;
+} {
+  const headerValues = [...req.headers.values()].map((value) => value.trim()).filter(Boolean);
+  const bodyValues: string[] = [];
+  if (body) {
+    for (const name of ["api_key", "apiKey", "dashboard_api_key", "dashboardApiKey", "key"]) {
+      const value = body[name];
+      if (typeof value === "string" && value.trim()) bodyValues.push(value.trim());
+    }
+  }
+  const values = [...headerValues, ...bodyValues];
+  const candidates: string[] = [];
 
   for (const raw of values) {
     const bearer = extractBearerToken(raw);
-    const value = (bearer ?? raw).trim().replace(/^['"]|['"]$/g, "").trim();
-    if (value.startsWith("cwd_")) return { key: value, present: true };
+    const candidate = (bearer ?? raw).trim().replace(/^['"]|['"]$/g, "").trim();
+    if (!candidate) continue;
+    candidates.push(candidate);
+    // The Press backend may send its own Supabase Authorization header alongside
+    // the dashboard key, so look for the workspace key marker in every value.
+    const index = candidate.indexOf("cwd_");
+    if (index >= 0) {
+      const match = candidate.slice(index).match(/^cwd_[^\s"',;]+/);
+      if (match) return { key: match[0], present: true, hint: null };
+    }
   }
-  const present = ["authorization", "x-api-key", "apikey"].some((name) => Boolean(req.headers.get(name)));
-  return { key: null, present };
+
+  const present = ["authorization", "x-api-key", "apikey"].some((name) => Boolean(req.headers.get(name))) ||
+    bodyValues.length > 0;
+  if (!present) return { key: null, present: false, hint: null };
+  if (candidates.some((value) => value.startsWith("eyJ"))) return { key: null, present: true, hint: "jwt" };
+  if (candidates.some((value) => value.startsWith("key_"))) return { key: null, present: true, hint: "key_id" };
+  return { key: null, present: true, hint: "other" };
 }
 
 interface KeyContext { keyId: string; agencyId: string }
 
 type AuthFailureReason =
   | "missing_key"
-  | "bad_prefix"
+  | "bad_prefix_jwt"
+  | "bad_prefix_key_id"
+  | "bad_prefix_other"
   | "unknown_key"
   | "revoked_key"
   | "wrong_scope"
@@ -527,17 +553,24 @@ interface AuthFailure {
   reason: AuthFailureReason;
 }
 
-async function authenticateApiKey(req: Request): Promise<KeyContext | AuthFailure> {
+async function authenticateApiKey(req: Request, body?: Record<string, unknown>): Promise<KeyContext | AuthFailure> {
   const db = await getDb();
-  const extracted = extractApiKey(req);
+  const extracted = extractApiKey(req, body);
   if (!extracted.key) {
+    if (!extracted.present) {
+      return {
+        response: apiError(401, "unauthorized", "Missing API key"),
+        reason: "missing_key",
+      };
+    }
+    const reason: AuthFailureReason = extracted.hint === "jwt"
+      ? "bad_prefix_jwt"
+      : extracted.hint === "key_id"
+      ? "bad_prefix_key_id"
+      : "bad_prefix_other";
     return {
-      response: apiError(
-        401,
-        "unauthorized",
-        extracted.present ? "Invalid API key" : "Missing API key",
-      ),
-      reason: extracted.present ? "bad_prefix" : "missing_key",
+      response: apiError(401, "unauthorized", "Invalid API key"),
+      reason,
     };
   }
   const key = extracted.key;
@@ -810,7 +843,7 @@ export async function handlePressAuthRequest(req: Request): Promise<Response> {
     }
 
     logRoute = "press.verify";
-    const auth = await authenticateApiKey(req);
+    const auth = await authenticateApiKey(req, record);
     if ("response" in auth) {
       // Keep the failure reason in the log route only; never log key material.
       logRoute = `press.verify.auth_${auth.reason}`;
