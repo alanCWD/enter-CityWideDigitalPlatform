@@ -136,6 +136,20 @@ const sections: GuideSection[] = [
     ],
   },
   {
+    id: "press",
+    title: "Press",
+    items: [
+      {
+        title: "Adding Press workspaces for agency clients",
+        href: "/guides/adding-press-workspaces",
+        kicker: "Guide · CityWide Digital Press",
+        description:
+          "How agencies create Press workspaces for client businesses, and how to add teammates to an existing workspace.",
+        updated: "Updated 29 December 2026",
+      },
+    ],
+  },
+  {
     id: "products",
     title: "Products",
     items: [

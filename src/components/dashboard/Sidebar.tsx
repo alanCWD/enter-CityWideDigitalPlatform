@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { X, Menu, TrendingUp, MessagesSquare, ExternalLink, LogOut } from "lucide-react";
+import { X, Menu, TrendingUp, MessagesSquare, ExternalLink, LogOut, BookOpen } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -56,7 +56,7 @@ export function Sidebar() {
 function SidebarContent({ onNav }: { onNav: () => void }) {
   const { agency } = useAgency();
   const { user, signOut } = useAuth();
-  const { roleLabel } = useUserRole(user?.id);
+  const { roleLabel, isAgency } = useUserRole(user?.id);
   const [signingOut, setSigningOut] = useState(false);
 
   const handleSignOut = async () => {
@@ -112,6 +112,26 @@ function SidebarContent({ onNav }: { onNav: () => void }) {
             </NavLink>
           ),
         )}
+
+        {/* Agency help — public guide, but the dashboard menu is agency-only */}
+        {isAgency ? (
+          <>
+            <div className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/40">
+              Help
+            </div>
+            <a
+              href="/guides/adding-press-workspaces"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onNav}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 w-full font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group"
+            >
+              <BookOpen className="w-4 h-4 flex-shrink-0 text-sidebar-foreground/50 group-hover:text-primary" />
+              <span className="flex-1">Adding Press workspaces</span>
+              <ExternalLink className="w-3 h-3 text-sidebar-foreground/30 group-hover:text-sidebar-foreground/60" />
+            </a>
+          </>
+        ) : null}
 
         {/* External link: Community Forum */}
         <a

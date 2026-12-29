@@ -58,7 +58,7 @@ footer
 │   │   └── Ask about CityWide Digital
 │   ├── Products (8 links, each with an icon)
 │   ├── Company (8 links)
-│   └── Guides (8 links)
+│   └── Guides
 └── bottom bar
     ├── copyright
     ├── social profile icons
@@ -145,8 +145,9 @@ All current guides, in this order:
 | Facebook | `/guides#facebook` |
 | Instagram | `/guides#instagram` |
 | Products | `/guides#products` |
+| Adding Press workspaces | `/guides/adding-press-workspaces` (signed-in app uses a full document link) |
 
-The column links to the topic sections of the `/guides` hub, which lists each article once at its canonical URL. Do not link individual guides from the footer, and do not link a guide at its `.html` static twin. Every guide must have a row in `docs/guide-canonical-registry.md` before it appears on the hub. The hub section ids above are the link contract: renaming a section requires updating this table, `src/components/layout/Footer.tsx` and the static guide footers together.
+The column links to the topic sections of the `/guides` hub, which lists each article once at its canonical URL. **Adding Press workspaces** is the approved exception: it points directly to the canonical agency guide so it can be reached from app footers. Do not link other individual guides from the footer, and do not link a guide at its `.html` static twin. Every guide must have a row in `docs/guide-canonical-registry.md` before it appears on the hub. The hub section ids above are the link contract: renaming a section requires updating this table, `src/components/layout/Footer.tsx`, `src/components/layout/PublicFooter.tsx` and the static guide footers together.
 
 ## Bottom bar
 
