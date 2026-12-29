@@ -12,6 +12,12 @@ verify_jwt = false
 [functions.contact-intake]
 verify_jwt = false
 
+# Public, create-only action endpoint for AI agents (plans, demo request,
+# trial intake, checkout link). Rate-limited per IP inside the function; the
+# platform still requires the publishable key as the Authorization header.
+[functions.agent-actions]
+verify_jwt = false
+
 # Read-only client feed for the SEO monitoring app. Authenticates with its own
 # long-lived workspace keys (not user sessions), so the JWT check must be off.
 [functions.seo-api]

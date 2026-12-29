@@ -87,7 +87,7 @@ const esc = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function emailHtml(f: {
-  name: string; business: string; email: string; phone: string; type: string; message: string; receivedAt: string;
+  name: string; business: string; email: string; phone: string; type: string; message: string; receivedAt: string; source: string;
 }) {
   const row = (label: string, value: string) =>
     value
@@ -106,12 +106,14 @@ function emailHtml(f: {
   <div style="margin-top:18px;padding:14px 16px;background:#f6f7f9;border-radius:10px;color:#111827;font-size:14px;white-space:pre-wrap">${
     f.message ? esc(f.message) : "<span style=\"color:#6b7280\">No message provided.</span>"
   }</div>
-  <p style="margin:18px 0 0;color:#6b7280;font-size:12px">Reply to this email to answer the visitor directly. Saved as a lead in the CRM (source: website contact form).</p>
+  <p style="margin:18px 0 0;color:#6b7280;font-size:12px">Reply to this email to answer the visitor directly. Saved as a lead in the CRM (source: ${
+    f.source === "ai_agent" ? "AI assistant demo request" : "website contact form"
+  }).</p>
 </div>`;
 }
 
 async function sendNotification(f: {
-  name: string; business: string; email: string; phone: string; type: string; message: string; receivedAt: string;
+  name: string; business: string; email: string; phone: string; type: string; message: string; receivedAt: string; source: string;
 }) {
   const apiKey = Deno.env.get("RESEND_API_KEY");
   if (!apiKey) throw new Error("RESEND_API_KEY not configured");
@@ -123,7 +125,9 @@ async function sendNotification(f: {
       from: FROM_EMAIL,
       to: [OWNER_EMAIL],
       reply_to: [f.email],
-      subject: `Contact form: ${f.business} — ${f.name}`,
+      subject: f.source === "ai_agent"
+        ? `Demo request (AI assistant): ${f.business} — ${f.name}`
+        : `Contact form: ${f.business} — ${f.name}`,
       html: emailHtml(f),
     }),
   });
@@ -147,6 +151,8 @@ Deno.serve(async (req) => {
     const phone = text(body.phone, 40);
     const type = text(body.type, 80);
     const message = text(body.message, 4000);
+    // AI assistant demo requests are tagged so the team can tell them apart.
+    const source = body.source === "ai_agent" ? "ai_agent" : "website_contact";
 
     const fields: Record<string, string> = {};
     if (!name) fields.name = "Enter your name.";
@@ -160,7 +166,9 @@ Deno.serve(async (req) => {
     const receivedAt = now.toISOString();
 
     const notes = [
-      `Website contact form submission — ${receivedAt}.`,
+      source === "ai_agent"
+        ? `Demo request from an AI assistant — ${receivedAt}.`
+        : `Website contact form submission — ${receivedAt}.`,
       `Business: ${business}.`,
       `Contact: ${name} <${email}>.`,
       phone ? `Phone: ${phone}.` : null,
@@ -195,7 +203,7 @@ Deno.serve(async (req) => {
           clientId,
           business,
           "lead",
-          "website_contact",
+          source,
           email,
           phone || null,
           type || null,
@@ -214,7 +222,7 @@ Deno.serve(async (req) => {
     }
 
     try {
-      await sendNotification({ name, business, email, phone, type, message, receivedAt });
+      await sendNotification({ name, business, email, phone, type, message, receivedAt, source });
     } catch (mailErr) {
       console.error("contact-intake email error:", mailErr);
       return json({

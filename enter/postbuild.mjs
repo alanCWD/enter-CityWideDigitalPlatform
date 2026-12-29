@@ -129,6 +129,13 @@ function writeLlmsTxt(distDir, ctx, markdownPages) {
     }
     lines.push("");
   }
+  // Project-owned Actions section (agent endpoint description), appended
+  // after the generated page list so it stays with the rest of llms.txt.
+  const actionsFile = path.join(ctx.root, "docs", "llms-actions.md");
+  if (existsSync(actionsFile)) {
+    const actions = readFileSync(actionsFile, "utf8").trim();
+    if (actions) lines.push("", actions, "");
+  }
   writeFileSync(target, `${lines.join("\n").trimEnd()}\n`);
   return true;
 }

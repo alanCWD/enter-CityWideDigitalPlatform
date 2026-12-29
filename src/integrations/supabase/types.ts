@@ -3154,6 +3154,33 @@ export type Database = {
         }
         Relationships: []
       }
+      agent_action_requests: {
+        Row: {
+          action: string
+          created_at: string
+          id: number
+          ip_hash: string
+          outcome: string
+          status: number
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: never
+          ip_hash: string
+          outcome: string
+          status: number
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: never
+          ip_hash?: string
+          outcome?: string
+          status?: number
+        }
+        Relationships: []
+      }
       api_keys: {
         Row: {
           agency_id: string

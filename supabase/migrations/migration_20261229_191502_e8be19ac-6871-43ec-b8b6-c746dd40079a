@@ -1,0 +1,13 @@
+create table if not exists public.agent_action_requests (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  action text not null check (action in ('list_plans', 'request_demo', 'start_trial', 'create_checkout_link', 'unknown')),
+  ip_hash text not null,
+  outcome text not null check (outcome in ('ok', 'invalid', 'rate_limited', 'error')),
+  status integer not null
+);
+
+create index if not exists agent_action_requests_ip_action_created_idx
+  on public.agent_action_requests (ip_hash, action, created_at desc);
+
+alter table public.agent_action_requests enable row level security;

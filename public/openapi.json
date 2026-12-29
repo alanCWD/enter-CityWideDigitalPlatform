@@ -1,0 +1,265 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CityWide Digital — Actions for AI agents",
+    "version": "2026-12-29",
+    "summary": "List CityWide Digital plans, request a demo, submit a free-trial intake, or create a Stripe Checkout link.",
+    "description": "One create-only JSON endpoint for AI assistants acting on behalf of a local business owner.\n\nActions:\n- list_plans: returns the three plans and prices.\n- request_demo: records a demo request in the CityWide CRM and emails the team; it does not confirm an appointment.\n- start_trial: submits the same free-trial intake as the /pricing form. Requires the business owner's explicit consent (gbpConsent, termsConsent). Creates no account and takes no payment or card details.\n- create_checkout_link: returns a Stripe-hosted Checkout URL for a plan with the 30-day free trial and GST applied. Payment happens only when the business owner completes checkout on Stripe.\n\nPrivacy: responses contain only the outcome of the submitted action. The endpoint cannot read customers, CRM records, invoices, accounts or any other private data.\n\nLimits: 5 demo or trial submissions and 20 checkout links per hour per IP; 120 plan lookups per hour per IP. Exceeding a limit returns 429 with Retry-After."
+  },
+  "servers": [
+    {
+      "url": "https://spb-t4n1w2j9jwhhc7h6.supabase.opentrust.net/functions/v1/agent-actions",
+      "description": "CityWide Digital agent actions endpoint"
+    }
+  ],
+  "security": [
+    { "publishableKey": [] }
+  ],
+  "paths": {
+    "/": {
+      "post": {
+        "operationId": "performAgentAction",
+        "summary": "Perform one CityWide Digital action",
+        "description": "Send one JSON object with an `action` field. Unknown actions, unknown fields and bodies over 10 KB are rejected.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  { "$ref": "#/components/schemas/ListPlansRequest" },
+                  { "$ref": "#/components/schemas/RequestDemoRequest" },
+                  { "$ref": "#/components/schemas/StartTrialRequest" },
+                  { "$ref": "#/components/schemas/CreateCheckoutLinkRequest" }
+                ],
+                "discriminator": {
+                  "propertyName": "action",
+                  "mapping": {
+                    "list_plans": "#/components/schemas/ListPlansRequest",
+                    "request_demo": "#/components/schemas/RequestDemoRequest",
+                    "start_trial": "#/components/schemas/StartTrialRequest",
+                    "create_checkout_link": "#/components/schemas/CreateCheckoutLinkRequest"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The action succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/ListPlansResponse" },
+                    { "$ref": "#/components/schemas/RequestDemoResponse" },
+                    { "$ref": "#/components/schemas/StartTrialResponse" },
+                    { "$ref": "#/components/schemas/CreateCheckoutLinkResponse" }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid action, unknown field, malformed body or missing/invalid fields. `fields` maps each problem field to a message.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "401": {
+            "description": "Missing Authorization header.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "405": {
+            "description": "Method not allowed. Only POST is accepted.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "413": {
+            "description": "Request body larger than 10 KB.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "429": {
+            "description": "Per-IP rate limit exceeded. Retry after the number of seconds in Retry-After.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the limit resets.",
+                "schema": { "type": "integer" }
+              }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "502": {
+            "description": "A downstream step failed (CRM, email or checkout). Nothing is reported as recorded unless `recorded` is true.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          },
+          "503": {
+            "description": "The action service is temporarily unavailable.",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "publishableKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "publishable key",
+        "description": "Send the public publishable client key as `Authorization: Bearer <key>`. This key is public and is already shipped in the website's browser code: eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiIsInJlZiI6InNwYi10NG4xdzJqOWp3aGhjN2g2IiwiaXNzIjoic3VwYWJhc2UiLCJpYXQiOjE3NzcxNDAzMzksImV4cCI6MjA5MjcxNjMzOX0.KE2fNZckvo-20zds7KR1wv7a0kNUVA-vgO7HJ6gQbMo. It is not a user session and grants no access to customer or account data."
+      }
+    },
+    "schemas": {
+      "Plan": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string", "enum": ["starter", "growth", "pro"] },
+          "name": { "type": "string" },
+          "pricePerMonthCad": { "type": "integer" },
+          "currency": { "const": "CAD" },
+          "tax": { "type": "string" },
+          "trialDays": { "type": "integer" },
+          "setupFeeCad": { "type": "integer" }
+        },
+        "required": ["key", "name", "pricePerMonthCad", "currency", "tax", "trialDays", "setupFeeCad"]
+      },
+      "ListPlansRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": { "const": "list_plans" }
+        },
+        "required": ["action"]
+      },
+      "ListPlansResponse": {
+        "type": "object",
+        "properties": {
+          "ok": { "const": true },
+          "action": { "const": "list_plans" },
+          "plans": { "type": "array", "items": { "$ref": "#/components/schemas/Plan" } },
+          "notes": { "type": "string" }
+        },
+        "required": ["ok", "action", "plans", "notes"]
+      },
+      "RequestDemoRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Records a demo request. The team replies within one business day; no appointment is confirmed by this action.",
+        "properties": {
+          "action": { "const": "request_demo" },
+          "name": { "type": "string", "maxLength": 120, "description": "Contact person's name." },
+          "businessName": { "type": "string", "maxLength": 160 },
+          "email": { "type": "string", "format": "email", "maxLength": 160 },
+          "phone": { "type": "string", "maxLength": 40 },
+          "note": { "type": "string", "maxLength": 4000, "description": "Optional note from the business owner." }
+        },
+        "required": ["action", "name", "businessName", "email"]
+      },
+      "RequestDemoResponse": {
+        "type": "object",
+        "properties": {
+          "ok": { "const": true },
+          "action": { "const": "request_demo" },
+          "recorded": { "const": true },
+          "notified": { "type": "boolean", "description": "Whether the team email notification was accepted." },
+          "calendlyUrl": { "type": "string", "format": "uri" },
+          "message": { "type": "string" }
+        },
+        "required": ["ok", "action", "recorded", "calendlyUrl", "message"]
+      },
+      "StartTrialRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Same intake as the /pricing free-trial form. No account is created, no card is collected and nothing is charged. gbpConsent and termsConsent must be true only after the business owner explicitly agrees.",
+        "properties": {
+          "action": { "const": "start_trial" },
+          "plan": { "type": "string", "enum": ["starter", "growth", "pro"] },
+          "businessName": { "type": "string", "maxLength": 160 },
+          "contactName": { "type": "string", "maxLength": 120 },
+          "email": { "type": "string", "format": "email", "maxLength": 160 },
+          "phone": { "type": "string", "maxLength": 40 },
+          "businessType": { "type": "string", "maxLength": 80 },
+          "website": { "type": "string", "maxLength": 300 },
+          "gbpListing": { "type": "string", "maxLength": 200, "description": "Google Business Profile name or link." },
+          "billingContact": { "type": "string", "maxLength": 120 },
+          "billingEmail": { "type": "string", "format": "email", "maxLength": 160 },
+          "billingAddress1": { "type": "string", "maxLength": 200 },
+          "billingCity": { "type": "string", "maxLength": 100 },
+          "billingRegion": { "type": "string", "maxLength": 100 },
+          "billingPostal": { "type": "string", "maxLength": 20 },
+          "billingCountry": { "type": "string", "maxLength": 80, "default": "Canada" },
+          "gbpConsent": {
+            "const": true,
+            "description": "The business owner authorizes CityWide Digital to have Owner access (management access, not Primary Ownership, revocable at any time) to their Google Business Profile for alan@citywidedigital.ca."
+          },
+          "termsConsent": {
+            "const": true,
+            "description": "The business owner accepts the Terms of Service (https://www.citywidedigital.ca/terms) and Privacy Policy (https://www.citywidedigital.ca/privacy)."
+          }
+        },
+        "required": [
+          "action", "plan", "businessName", "contactName", "email", "phone", "gbpListing",
+          "billingContact", "billingEmail", "billingAddress1", "billingCity", "billingRegion",
+          "billingPostal", "gbpConsent", "termsConsent"
+        ]
+      },
+      "StartTrialResponse": {
+        "type": "object",
+        "properties": {
+          "ok": { "const": true },
+          "action": { "const": "start_trial" },
+          "recorded": { "const": true },
+          "existing": { "type": "boolean", "description": "True when this billing email already has a record; no duplicate was created." },
+          "trialEndsAt": { "type": ["string", "null"], "format": "date-time" },
+          "nextSteps": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["ok", "action", "recorded", "trialEndsAt", "nextSteps"]
+      },
+      "CreateCheckoutLinkRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": { "const": "create_checkout_link" },
+          "plan": { "type": "string", "enum": ["starter", "growth", "pro"] },
+          "email": { "type": "string", "format": "email", "maxLength": 160, "description": "Optional billing email to prefill on Stripe Checkout." }
+        },
+        "required": ["action", "plan"]
+      },
+      "CreateCheckoutLinkResponse": {
+        "type": "object",
+        "properties": {
+          "ok": { "const": true },
+          "action": { "const": "create_checkout_link" },
+          "plan": { "type": "string", "enum": ["starter", "growth", "pro"] },
+          "checkoutUrl": { "type": "string", "format": "uri", "description": "Stripe-hosted Checkout URL. Return addresses are fixed to the CityWide website." },
+          "message": { "type": "string" }
+        },
+        "required": ["ok", "action", "plan", "checkoutUrl", "message"]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "ok": { "const": false },
+          "error": { "type": "string" },
+          "fields": { "type": "object", "additionalProperties": { "type": "string" } },
+          "allowedActions": { "type": "array", "items": { "type": "string" } },
+          "retryAfterSeconds": { "type": "integer" }
+        },
+        "required": ["ok", "error"]
+      }
+    }
+  }
+}
