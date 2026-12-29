@@ -127,11 +127,8 @@ function SidebarContent({ onNav }: { onNav: () => void }) {
               <span className="flex-1">Press</span>
               <ExternalLink className="w-3 h-3 text-sidebar-foreground/30 group-hover:text-sidebar-foreground/60" />
             </a>
-            <div className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/40">
-              Help
-            </div>
             <NavLink
-              to="/dashboard/help/adding-press-workspaces"
+              to="/dashboard/help"
               onClick={onNav}
               className={({ isActive }) =>
                 cn(
@@ -150,7 +147,7 @@ function SidebarContent({ onNav }: { onNav: () => void }) {
                       isActive ? "text-primary" : "text-sidebar-foreground/50",
                     )}
                   />
-                  Adding Press workspaces
+                  Help Guides
                 </>
               )}
             </NavLink>

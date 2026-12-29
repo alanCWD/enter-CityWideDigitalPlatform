@@ -47,6 +47,7 @@ import { useUserRole } from "../hooks/useUserRole";
 import { Navigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { PressHelp } from "./pages/dashboard/PressHelp";
+import { HelpGuides } from "./pages/dashboard/HelpGuides";
 import { QboCallback } from "./pages/QboCallback";
 import { ReviewRequestsDashboard } from "./pages/dashboard/ReviewRequests";
 import { KimiConsole } from "./pages/dashboard/KimiConsole";
@@ -62,9 +63,9 @@ function Auth({ children }: { children: React.ReactNode }) {
 
 /** Agency-only surfaces: client accounts are sent back to their dashboard home. */
 function AgencyOnly({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const { isAgency, loading } = useUserRole(user?.id);
-  if (loading) {
+  const { user, loading: authLoading } = useAuth();
+  const { isAgency, loading: roleLoading } = useUserRole(user?.id);
+  if (authLoading || roleLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -323,6 +324,11 @@ export const routers = [
     path: "/dashboard/reviews",
     name: "review-requests",
     element: <Auth><ReviewRequestsDashboard /></Auth>,
+  },
+  {
+    path: "/dashboard/help",
+    name: "help-guides",
+    element: <Auth><AgencyOnly><HelpGuides /></AgencyOnly></Auth>,
   },
   {
     path: "/dashboard/help/adding-press-workspaces",

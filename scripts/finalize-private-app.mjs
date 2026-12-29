@@ -27,10 +27,13 @@ copyFileSync(target, "public/portal/press.html");
 mkdirSync("public/portal/press", { recursive: true });
 copyFileSync(target, "public/portal/press/index.html");
 
-// The agency Press help guide opens inside the signed-in app at
-// /dashboard/help/adding-press-workspaces. Ship the same app shell there so a
-// refresh or direct link resolves even while the /dashboard/* rewrite is inactive.
+// The agency Help Guides hub and Press help guide open inside the signed-in
+// app at /dashboard/help and /dashboard/help/adding-press-workspaces. Ship the
+// same app shell there so a refresh or direct link resolves even while the
+// /dashboard/* rewrite is inactive.
 mkdirSync("public/dashboard/help/adding-press-workspaces", { recursive: true });
+copyFileSync(target, "public/dashboard/help.html");
+copyFileSync(target, "public/dashboard/help/index.html");
 copyFileSync(target, "public/dashboard/help/adding-press-workspaces.html");
 copyFileSync(target, "public/dashboard/help/adding-press-workspaces/index.html");
 

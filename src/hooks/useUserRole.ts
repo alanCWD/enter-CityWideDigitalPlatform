@@ -25,10 +25,16 @@ export type AppRole =
 export function useUserRole(userId: string | undefined) {
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [loading, setLoading] = useState(true);
+  // The user the current roles belong to. When `userId` arrives after mount
+  // (e.g. the auth session resolves), the hook stays in `loading` until the
+  // roles for that user have been read, so guards never treat a stale empty
+  // role list as "no access".
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!userId) {
       setRoles([]);
+      setLoadedFor(null);
       setLoading(false);
       return;
     }
@@ -38,6 +44,7 @@ export function useUserRole(userId: string | undefined) {
       .select("role")
       .eq("user_id", userId);
     setRoles((data ?? []).map((r) => r.role as AppRole));
+    setLoadedFor(userId);
     setLoading(false);
   }, [userId]);
 
@@ -53,6 +60,7 @@ export function useUserRole(userId: string | undefined) {
   const isAgency = isSuperAdmin || isAgencyStaff || isAdmin;
   const isClientAdmin = has("client_admin") || has("client");
   const isClientUser = has("client_user");
+  const roleLoading = loading || (!!userId && loadedFor !== userId);
 
   const roleLabel = isSuperAdmin
     ? "Super admin"
@@ -68,7 +76,7 @@ export function useUserRole(userId: string | undefined) {
 
   return {
     roles,
-    loading,
+    loading: roleLoading,
     roleLabel,
     isSuperAdmin,
     isAgencyStaff,

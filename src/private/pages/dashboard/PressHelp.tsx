@@ -34,11 +34,11 @@ export function PressHelp() {
         <div className="mx-auto max-w-3xl space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
-              to="/dashboard"
+              to="/dashboard/help"
               className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground group"
             >
               <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-              Back to dashboard
+              Back to Help Guides
             </Link>
             <a
               href={PRESS_URL}
