@@ -64,7 +64,9 @@ const PRIVATE_PATHS = [
   "/restaurant",
   "/analytics",
   "/leads",
-  "/r",
+  // Only the review click redirect (/r?tok=…) — a bare "/r" prefix would also
+  // match /robots.txt and any public page whose path starts with r.
+  "/r?",
 ];
 
 export default function robots(): MetadataRoute.Robots {
@@ -76,14 +78,20 @@ export default function robots(): MetadataRoute.Robots {
   const policy = (allowed: boolean, disallow: string[] = []) =>
     allowed ? { allow: "/", disallow } : { disallow: "/" };
 
+  // One group per crawler: multi-line User-Agent blocks are valid, but some
+  // robots parsers only read the first name, so keep each agent on its own.
+  const rules: Array<{ userAgent: string; allow?: string; disallow: string | string[] }> = [];
+  const addCrawlers = (agents: readonly string[], allowed: boolean) => {
+    for (const userAgent of agents) rules.push({ userAgent, ...policy(allowed, PRIVATE_PATHS) });
+  };
+  addCrawlers(AI_CRAWLERS.training, ctx.config.ai.ai_train);
+  addCrawlers(AI_CRAWLERS.search, ctx.config.ai.search);
+  addCrawlers(AI_CRAWLERS.user, ctx.config.ai.ai_input);
+  rules.push({ userAgent: "*", ...policy(true, PRIVATE_PATHS) });
+
   const siteOrigin = publishedOrigin(ctx.origin);
   return {
-    rules: [
-      { userAgent: [...AI_CRAWLERS.training], ...policy(ctx.config.ai.ai_train, PRIVATE_PATHS) },
-      { userAgent: [...AI_CRAWLERS.search], ...policy(ctx.config.ai.search, PRIVATE_PATHS) },
-      { userAgent: [...AI_CRAWLERS.user], ...policy(ctx.config.ai.ai_input, PRIVATE_PATHS) },
-      { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
-    ],
+    rules,
     sitemap: siteOrigin ? `${siteOrigin}/sitemap.xml` : undefined,
   };
 }
