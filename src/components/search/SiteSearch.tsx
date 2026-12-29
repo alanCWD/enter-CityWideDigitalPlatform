@@ -79,13 +79,6 @@ const ENTRIES: SearchEntry[] = [
       "How the dashboard Inbox brings customer conversations together, and the planned standalone app.",
   },
   {
-    title: "Adding Press workspaces for agency clients",
-    href: "/guides/adding-press-workspaces",
-    kicker: "Guide · CityWide Digital Press",
-    description:
-      "How agencies create Press workspaces for client businesses, and how to add teammates to an existing workspace.",
-  },
-  {
     title: "Google Business Profile–synced websites",
     href: "/google-business-profile-website-sync",
     kicker: "Guide · Synced websites",

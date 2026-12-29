@@ -151,13 +151,6 @@ export const routes = [
     priority: 0.6,
   },
   {
-    id: "adding-press-workspaces",
-    name: "Adding Press workspaces for agency clients",
-    path: "/guides/adding-press-workspaces",
-    changeFrequency: "monthly",
-    priority: 0.6,
-  },
-  {
     id: "privacy",
     name: "Privacy Policy",
     path: "/privacy",

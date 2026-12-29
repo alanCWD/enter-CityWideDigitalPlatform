@@ -33,7 +33,6 @@ surfaces cannot publish the same article at two primary addresses.
 | AI search for local businesses | CityWide main site | https://www.citywidedigital.ca/ai-search-local-businesses | None — the clean URL is prerendered | Published (prerendered) | 26 Nov 2026 |
 | Website best practices for Google | CityWide main site | https://www.citywidedigital.ca/google-website-best-practices | None — the clean URL is prerendered | Published (prerendered) | 26 Nov 2026 |
 | What CityWide manages on your Google Business Profile | CityWide main site | https://www.citywidedigital.ca/google-business-profile-content | None — the clean URL is prerendered | Published (prerendered) | 1 Dec 2026 |
-| Adding Press workspaces for agency clients | CityWide main site | https://www.citywidedigital.ca/guides/adding-press-workspaces | None — the clean URL is prerendered | Published (prerendered) | 29 Dec 2026 |
 | The Instagram Creator Guide (December 2026) | Creator Campaigns app | https://creator-campaigns.citywidedigital.ca/guides/instagram-creator-guide | None | Published on its own hostname; linked from `/guides` (Instagram) | 2 Dec 2026 |
 
 ## Shared model and decisions

@@ -42,6 +42,11 @@ import { SmartCampaigns } from "./pages/dashboard/social/campaigns";
 import BillingAffiliates from "./pages/dashboard/billing/affiliates";
 import InboxPage from "./pages/dashboard/inbox/InboxPage";
 import { RequirePortalAuth } from "../components/portal/RequirePortalAuth";
+import { useAuth } from "../hooks/useAuth";
+import { useUserRole } from "../hooks/useUserRole";
+import { Navigate } from "react-router-dom";
+import { Loader2 } from "lucide-react";
+import { PressHelp } from "./pages/dashboard/PressHelp";
 import { QboCallback } from "./pages/QboCallback";
 import { ReviewRequestsDashboard } from "./pages/dashboard/ReviewRequests";
 import { KimiConsole } from "./pages/dashboard/KimiConsole";
@@ -53,6 +58,21 @@ import MetaCallback from "./pages/auth/metaCallback";
 /** Wrap an element so unauthenticated users are redirected to /portal/login */
 function Auth({ children }: { children: React.ReactNode }) {
   return <RequirePortalAuth>{children}</RequirePortalAuth>;
+}
+
+/** Agency-only surfaces: client accounts are sent back to their dashboard home. */
+function AgencyOnly({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const { isAgency, loading } = useUserRole(user?.id);
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+  if (!isAgency) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
 }
 
 export const routers = [
@@ -303,6 +323,11 @@ export const routers = [
     path: "/dashboard/reviews",
     name: "review-requests",
     element: <Auth><ReviewRequestsDashboard /></Auth>,
+  },
+  {
+    path: "/dashboard/help/adding-press-workspaces",
+    name: "press-help",
+    element: <Auth><AgencyOnly><PressHelp /></AgencyOnly></Auth>,
   },
   {
     path: "/dashboard/kimi",

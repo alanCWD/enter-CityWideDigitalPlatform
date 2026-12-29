@@ -94,11 +94,6 @@ const PUBLIC_META: Record<string, PageMeta> = {
     description:
       "What CityWide can manage on a Google Business Profile: location details, photos and video, reviews, posts, menus and services — plus the product-post limit and Google's discontinued Q&A API.",
   },
-  "/guides/adding-press-workspaces": {
-    title: "Adding Press Workspaces for Agency Clients | CityWide Digital",
-    description:
-      "How agencies create CityWide Digital Press workspaces for client businesses: set up the client in the dashboard, have them sign in with Continue with CityWide Digital, and manage people in Settings & usage.",
-  },
   "/privacy": {
     title: "Privacy Policy — CityWide Digital",
     description: "How CityWide Digital collects, uses and protects business and customer information.",

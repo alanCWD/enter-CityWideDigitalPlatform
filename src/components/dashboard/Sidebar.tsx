@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { X, Menu, TrendingUp, MessagesSquare, ExternalLink, LogOut, BookOpen } from "lucide-react";
+import { X, Menu, TrendingUp, MessagesSquare, ExternalLink, LogOut, BookOpen, Newspaper } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -113,23 +113,47 @@ function SidebarContent({ onNav }: { onNav: () => void }) {
           ),
         )}
 
-        {/* Agency help — public guide, but the dashboard menu is agency-only */}
+        {/* Agency-only: Press and its help guide */}
         {isAgency ? (
           <>
-            <div className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/40">
-              Help
-            </div>
             <a
-              href="/guides/adding-press-workspaces"
+              href="https://press.citywidedigital.ca/"
               target="_blank"
               rel="noopener noreferrer"
               onClick={onNav}
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 w-full font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group"
             >
-              <BookOpen className="w-4 h-4 flex-shrink-0 text-sidebar-foreground/50 group-hover:text-primary" />
-              <span className="flex-1">Adding Press workspaces</span>
+              <Newspaper className="w-4 h-4 flex-shrink-0 text-sidebar-foreground/50 group-hover:text-primary" />
+              <span className="flex-1">Press</span>
               <ExternalLink className="w-3 h-3 text-sidebar-foreground/30 group-hover:text-sidebar-foreground/60" />
             </a>
+            <div className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-sidebar-foreground/40">
+              Help
+            </div>
+            <NavLink
+              to="/dashboard/help/adding-press-workspaces"
+              onClick={onNav}
+              className={({ isActive }) =>
+                cn(
+                  "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150 w-full font-medium",
+                  isActive
+                    ? "bg-primary/15 text-foreground font-semibold border border-primary/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <BookOpen
+                    className={cn(
+                      "w-4 h-4 flex-shrink-0",
+                      isActive ? "text-primary" : "text-sidebar-foreground/50",
+                    )}
+                  />
+                  Adding Press workspaces
+                </>
+              )}
+            </NavLink>
           </>
         ) : null}
 

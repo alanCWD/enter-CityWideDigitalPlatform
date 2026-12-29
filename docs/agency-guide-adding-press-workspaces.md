@@ -1,6 +1,6 @@
 # Adding Press workspaces for agency clients
 
-Canonical URL: https://www.citywidedigital.ca/guides/adding-press-workspaces
+Location: signed-in dashboard, Help → **Adding Press workspaces** (`/dashboard/help/adding-press-workspaces`), visible to agency accounts only. Not published on the public site, in `/guides` or in footers until Press is fully tested.
 
 **Audience:** agencies and account managers setting up CityWide Digital Press for client businesses.
 

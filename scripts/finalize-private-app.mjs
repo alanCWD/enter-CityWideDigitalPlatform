@@ -27,6 +27,13 @@ copyFileSync(target, "public/portal/press.html");
 mkdirSync("public/portal/press", { recursive: true });
 copyFileSync(target, "public/portal/press/index.html");
 
+// The agency Press help guide opens inside the signed-in app at
+// /dashboard/help/adding-press-workspaces. Ship the same app shell there so a
+// refresh or direct link resolves even while the /dashboard/* rewrite is inactive.
+mkdirSync("public/dashboard/help/adding-press-workspaces", { recursive: true });
+copyFileSync(target, "public/dashboard/help/adding-press-workspaces.html");
+copyFileSync(target, "public/dashboard/help/adding-press-workspaces/index.html");
+
 // Google OAuth returns the browser to /gbp/callback. The host rewrite for the
 // private app's /gbp paths is not always active on every custom domain, so
 // ship the same app shell at the paths Google and the GBP page need.

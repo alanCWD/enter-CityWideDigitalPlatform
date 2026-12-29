@@ -43,7 +43,6 @@
     "src/private/pages/AiSearchLocalBusinesses.tsx",
     "src/private/pages/GoogleWebsiteBestPractices.tsx",
     "src/private/pages/GoogleBusinessProfileContent.tsx",
-    "src/private/pages/AddingPressWorkspaces.tsx",
     "src/private/pages/PrivacyPolicy.tsx",
     "src/private/pages/TermsOfService.tsx",
     "enter/**/*.d.mts",
